@@ -1,0 +1,223 @@
+import { useEffect, useRef } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import mermaid from 'mermaid'
+import { Loader2, Sparkles, ArrowUp, ArrowDown } from 'lucide-react'
+import { useCodeStore } from '../../store/codeStore'
+import ChatBox from '../chat/ChatBox'
+
+// Initialize mermaid with dark theme
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'dark',
+  themeVariables: {
+    primaryColor: '#58a6ff',
+    primaryTextColor: '#e6edf3',
+    primaryBorderColor: '#30363d',
+    lineColor: '#8b949e',
+    secondaryColor: '#161b22',
+    tertiaryColor: '#0d1117',
+  },
+})
+
+// Custom component to render Mermaid diagrams
+function MermaidDiagram({ chart }: { chart: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (ref.current && chart) {
+      mermaid
+        .render(`mermaid-${Date.now()}`, chart)
+        .then(({ svg }) => {
+          if (ref.current) {
+            ref.current.innerHTML = svg
+          }
+        })
+        .catch((e) => {
+          console.error('Mermaid error:', e)
+          if (ref.current) {
+            ref.current.innerHTML = `<pre class="text-red-400 text-xs">${e.message}</pre>`
+          }
+        })
+    }
+  }, [chart])
+
+  return <div ref={ref} className="my-4 flex justify-center overflow-x-auto" />
+}
+
+export default function ExplanationPanel() {
+  const {
+    selectedLine,
+    fileContent,
+    currentFile,
+    explanation,
+    isExplaining,
+    setSelectedLine,
+  } = useCodeStore()
+
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  // Get the selected line content
+  const lines = fileContent?.split('\n') || []
+  const selectedLineContent = selectedLine ? lines[selectedLine - 1] : null
+
+  // Navigate to previous/next line
+  const goToPrevLine = () => {
+    if (selectedLine && selectedLine > 1) {
+      setSelectedLine(selectedLine - 1)
+    }
+  }
+
+  const goToNextLine = () => {
+    if (selectedLine && selectedLine < lines.length) {
+      setSelectedLine(selectedLine + 1)
+    }
+  }
+
+  // Scroll to top when explanation changes
+  useEffect(() => {
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0
+    }
+  }, [selectedLine])
+
+  // Custom markdown components
+  const components = {
+    code: ({ className, children, ...props }: any) => {
+      const match = /language-(\w+)/.exec(className || '')
+      const language = match ? match[1] : ''
+
+      // Render mermaid diagrams
+      if (language === 'mermaid') {
+        return <MermaidDiagram chart={String(children).trim()} />
+      }
+
+      // Inline code
+      if (!className) {
+        return (
+          <code className="bg-ct-surface px-1.5 py-0.5 rounded text-sm font-mono" {...props}>
+            {children}
+          </code>
+        )
+      }
+
+      // Code block
+      return (
+        <pre className="bg-ct-bg p-4 rounded-lg overflow-x-auto my-4">
+          <code className={`text-sm font-mono ${className}`} {...props}>
+            {children}
+          </code>
+        </pre>
+      )
+    },
+    table: ({ children }: any) => (
+      <div className="overflow-x-auto my-4">
+        <table className="w-full border-collapse">{children}</table>
+      </div>
+    ),
+    th: ({ children }: any) => (
+      <th className="border border-ct-border bg-ct-surface px-3 py-2 text-left text-sm font-medium">
+        {children}
+      </th>
+    ),
+    td: ({ children }: any) => (
+      <td className="border border-ct-border px-3 py-2 text-sm">{children}</td>
+    ),
+    h2: ({ children }: any) => (
+      <h2 className="text-lg font-semibold text-ct-primary border-b border-ct-border pb-2 mt-6 mb-3 first:mt-0">
+        {children}
+      </h2>
+    ),
+    h3: ({ children }: any) => (
+      <h3 className="text-base font-medium text-ct-text mt-4 mb-2">{children}</h3>
+    ),
+    p: ({ children }: any) => <p className="text-sm leading-relaxed my-2">{children}</p>,
+    ul: ({ children }: any) => <ul className="list-disc list-inside my-2 space-y-1">{children}</ul>,
+    ol: ({ children }: any) => <ol className="list-decimal list-inside my-2 space-y-1">{children}</ol>,
+    li: ({ children }: any) => <li className="text-sm">{children}</li>,
+  }
+
+  return (
+    <div className="h-full flex flex-col bg-ct-bg">
+      {/* Header with line navigation */}
+      {currentFile && selectedLine && (
+        <div className="flex-shrink-0 px-4 py-3 bg-ct-surface border-b border-ct-border">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs text-ct-text-secondary uppercase tracking-wider">
+              Line {selectedLine}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={goToPrevLine}
+                disabled={selectedLine <= 1}
+                className="p-1 hover:bg-ct-bg rounded disabled:opacity-30 disabled:cursor-not-allowed"
+                title="Previous line"
+              >
+                <ArrowUp className="w-4 h-4" />
+              </button>
+              <button
+                onClick={goToNextLine}
+                disabled={selectedLine >= lines.length}
+                className="p-1 hover:bg-ct-bg rounded disabled:opacity-30 disabled:cursor-not-allowed"
+                title="Next line"
+              >
+                <ArrowDown className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Selected line display */}
+          <div className="bg-ct-bg rounded-lg p-3 border border-ct-border">
+            <code className="text-base font-mono text-ct-primary whitespace-pre-wrap break-all">
+              {selectedLineContent?.trim() || '(empty line)'}
+            </code>
+          </div>
+        </div>
+      )}
+
+      {/* Explanation content */}
+      <div ref={contentRef} className="flex-1 overflow-auto p-4">
+        {!currentFile ? (
+          <div className="h-full flex items-center justify-center text-ct-text-secondary">
+            <div className="text-center space-y-3">
+              <Sparkles className="w-12 h-12 mx-auto text-ct-primary opacity-50" />
+              <p className="text-sm">Open a file and click on a line to see an explanation</p>
+            </div>
+          </div>
+        ) : !selectedLine ? (
+          <div className="h-full flex items-center justify-center text-ct-text-secondary">
+            <div className="text-center space-y-3">
+              <Sparkles className="w-12 h-12 mx-auto text-ct-primary opacity-50" />
+              <p className="text-sm">Click on any line in the editor to get an explanation</p>
+            </div>
+          </div>
+        ) : isExplaining && !explanation ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-8 h-8 text-ct-primary animate-spin" />
+          </div>
+        ) : explanation ? (
+          <div className="markdown-content">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={components}
+            >
+              {explanation}
+            </ReactMarkdown>
+            {isExplaining && (
+              <span className="inline-block w-2 h-4 bg-ct-primary animate-pulse ml-1" />
+            )}
+          </div>
+        ) : (
+          <div className="text-ct-text-secondary text-sm">
+            Waiting for explanation...
+          </div>
+        )}
+      </div>
+
+      {/* Chat section */}
+      <div className="flex-shrink-0 border-t border-ct-border">
+        <ChatBox />
+      </div>
+    </div>
+  )
+}

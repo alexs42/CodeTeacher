@@ -1,0 +1,46 @@
+import { useEffect } from 'react'
+import { Allotment } from 'allotment'
+import 'allotment/dist/style.css'
+import { useCodeStore } from './store/codeStore'
+import Header from './components/layout/Header'
+import CodePanel from './components/code/CodePanel'
+import ExplanationPanel from './components/explanation/ExplanationPanel'
+import SetupModal from './components/setup/SetupModal'
+import './styles/theme.css'
+
+function App() {
+  const { isDarkMode, apiKey, showSetupModal, setShowSetupModal } = useCodeStore()
+
+  // Apply dark/light mode class to document
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', !isDarkMode)
+  }, [isDarkMode])
+
+  // Show setup modal if no API key
+  useEffect(() => {
+    if (!apiKey) {
+      setShowSetupModal(true)
+    }
+  }, [apiKey, setShowSetupModal])
+
+  return (
+    <div className="h-screen flex flex-col bg-ct-bg text-ct-text overflow-hidden">
+      <Header />
+
+      <div className="flex-1 overflow-hidden">
+        <Allotment>
+          <Allotment.Pane minSize={300}>
+            <CodePanel />
+          </Allotment.Pane>
+          <Allotment.Pane minSize={300}>
+            <ExplanationPanel />
+          </Allotment.Pane>
+        </Allotment>
+      </div>
+
+      {showSetupModal && <SetupModal />}
+    </div>
+  )
+}
+
+export default App

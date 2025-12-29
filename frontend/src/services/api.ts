@@ -1,0 +1,168 @@
+/**
+ * API service for communicating with the CodeTeacher backend.
+ */
+
+const API_BASE = '/api'
+const WS_BASE = `ws://${window.location.hostname}:8000/api`
+
+// Types
+export interface FileNode {
+  name: string
+  path: string
+  type: 'file' | 'directory'
+  language?: string
+  children?: FileNode[]
+}
+
+export interface RepoLoadResponse {
+  success: boolean
+  repo_id: string
+  root_path: string
+  file_tree: FileNode
+  file_count: number
+  message?: string
+}
+
+export interface FileContentResponse {
+  path: string
+  content: string
+  language: string
+  line_count: number
+}
+
+// Repository API
+export async function loadLocalRepo(path: string): Promise<RepoLoadResponse> {
+  const response = await fetch(`${API_BASE}/repos/load`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path }),
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(error.detail || 'Failed to load repository')
+  }
+
+  return response.json()
+}
+
+export async function loadGithubRepo(
+  githubUrl: string,
+  githubToken?: string
+): Promise<RepoLoadResponse> {
+  const response = await fetch(`${API_BASE}/repos/load`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ github_url: githubUrl, github_token: githubToken }),
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(error.detail || 'Failed to clone repository')
+  }
+
+  return response.json()
+}
+
+// File API
+export async function getFileContent(
+  repoId: string,
+  filePath: string
+): Promise<FileContentResponse> {
+  const params = new URLSearchParams({ repo_id: repoId, file_path: filePath })
+  const response = await fetch(`${API_BASE}/files/content?${params}`)
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(error.detail || 'Failed to read file')
+  }
+
+  return response.json()
+}
+
+// WebSocket for streaming explanations
+export type StreamMessageType = 'start' | 'chunk' | 'end' | 'error'
+
+export interface StreamMessage {
+  type: StreamMessageType
+  content?: string
+  metadata?: Record<string, unknown>
+}
+
+export function createExplanationStream(
+  onMessage: (msg: StreamMessage) => void,
+  onError: (error: Error) => void
+): WebSocket {
+  const ws = new WebSocket(`${WS_BASE}/explain/stream`)
+
+  ws.onmessage = (event) => {
+    try {
+      const message = JSON.parse(event.data) as StreamMessage
+      onMessage(message)
+    } catch (e) {
+      onError(new Error('Failed to parse message'))
+    }
+  }
+
+  ws.onerror = () => {
+    onError(new Error('WebSocket connection error'))
+  }
+
+  return ws
+}
+
+export function createChatStream(
+  onMessage: (msg: StreamMessage) => void,
+  onError: (error: Error) => void
+): WebSocket {
+  const ws = new WebSocket(`${WS_BASE}/chat/stream`)
+
+  ws.onmessage = (event) => {
+    try {
+      const message = JSON.parse(event.data) as StreamMessage
+      onMessage(message)
+    } catch (e) {
+      onError(new Error('Failed to parse message'))
+    }
+  }
+
+  ws.onerror = () => {
+    onError(new Error('WebSocket connection error'))
+  }
+
+  return ws
+}
+
+// Request builders for WebSocket
+export interface LineExplainRequest {
+  type: 'line'
+  api_key: string
+  repo_id: string
+  file_path: string
+  line_number: number
+  context_lines?: number
+}
+
+export interface RangeExplainRequest {
+  type: 'range'
+  api_key: string
+  repo_id: string
+  file_path: string
+  start_line: number
+  end_line: number
+}
+
+export interface ArchitectureRequest {
+  type: 'architecture'
+  api_key: string
+  repo_id: string
+}
+
+export interface ChatStreamRequest {
+  api_key: string
+  repo_id: string
+  file_path?: string
+  line_range?: [number, number]
+  message: string
+  history: { role: 'user' | 'assistant'; content: string }[]
+}

@@ -1,0 +1,417 @@
+"""
+Code explanation endpoints with WebSocket streaming support.
+"""
+
+import json
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from models.schemas import (
+    LineExplainRequest,
+    RangeExplainRequest,
+    ArchitectureRequest,
+)
+from services.openrouter import (
+    OpenRouterService,
+    LINE_EXPLAIN_SYSTEM,
+    LINE_EXPLAIN_TEMPLATE,
+    ARCHITECTURE_SYSTEM,
+    ARCHITECTURE_TEMPLATE,
+)
+from services.repo_manager import repo_manager
+from services.code_parser import code_parser
+from services.explanation_cache import explanation_cache
+
+router = APIRouter()
+
+
+@router.post("/line")
+async def explain_line(request: LineExplainRequest):
+    """
+    Get a complete (non-streaming) explanation for a single line.
+    For streaming, use the WebSocket endpoint.
+    """
+    try:
+        # Read file content
+        file_data = await repo_manager.read_file(request.repo_id, request.file_path)
+        content = file_data["content"]
+        language = file_data["language"]
+
+        # Check cache
+        cached = explanation_cache.get(
+            request.file_path, content, request.line_number
+        )
+        if cached:
+            return {"explanation": cached, "cached": True}
+
+        # Get line with context
+        context_before, line_code, context_after = code_parser.get_line_with_context(
+            content, request.line_number, request.context_lines
+        )
+
+        # Build prompt
+        prompt = LINE_EXPLAIN_TEMPLATE.format(
+            filename=request.file_path,
+            language=language,
+            line_number=request.line_number,
+            line_code=line_code,
+            context_before=context_before,
+            context_after=context_after,
+        )
+
+        # Get explanation from Claude
+        service = OpenRouterService(request.api_key)
+        explanation = await service.complete(prompt, LINE_EXPLAIN_SYSTEM)
+
+        # Cache the result
+        explanation_cache.set(
+            request.file_path, content, request.line_number, explanation
+        )
+
+        return {"explanation": explanation, "cached": False}
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Explanation failed: {str(e)}")
+
+
+@router.post("/range")
+async def explain_range(request: RangeExplainRequest):
+    """
+    Explain a range of lines (e.g., a function or code block).
+    """
+    try:
+        file_data = await repo_manager.read_file(request.repo_id, request.file_path)
+        content = file_data["content"]
+        language = file_data["language"]
+
+        # Get the range
+        code_range = code_parser.get_line_range(
+            content, request.start_line, request.end_line
+        )
+
+        prompt = f"""**File**: {request.file_path}
+**Language**: {language}
+**Lines {request.start_line}-{request.end_line}**:
+```{language}
+{code_range}
+```
+
+Explain this code block:
+
+## Overview
+[What does this code block do as a whole?]
+
+## Step-by-Step
+[Explain each significant part]
+
+## Key Concepts
+[Programming concepts demonstrated here]
+
+## Diagram
+```mermaid
+[If helpful, show data flow or logic flow]
+```
+"""
+
+        service = OpenRouterService(request.api_key)
+        explanation = await service.complete(prompt, LINE_EXPLAIN_SYSTEM)
+
+        return {"explanation": explanation}
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Explanation failed: {str(e)}")
+
+
+@router.post("/architecture")
+async def explain_architecture(request: ArchitectureRequest):
+    """
+    Generate architecture analysis for a repository.
+    """
+    try:
+        repo_path = repo_manager.get_repo_path(request.repo_id)
+
+        # Build file tree string
+        def tree_to_string(node, prefix=""):
+            result = []
+            if node.type == "file":
+                result.append(f"{prefix}{node.name}")
+            else:
+                result.append(f"{prefix}{node.name}/")
+                if node.children:
+                    for child in node.children:
+                        result.extend(tree_to_string(child, prefix + "  "))
+            return result
+
+        # Get repository info
+        repo_info = await repo_manager.load_local(str(repo_path))
+        tree_lines = tree_to_string(repo_info["file_tree"])
+        file_tree = "\n".join(tree_lines)
+
+        # Read key files (entry points, configs)
+        key_files = []
+        key_file_names = [
+            "main.py", "app.py", "index.js", "index.ts", "main.go", "main.rs",
+            "package.json", "pyproject.toml", "Cargo.toml", "go.mod",
+            "README.md", "readme.md",
+        ]
+
+        for name in key_file_names:
+            try:
+                file_data = await repo_manager.read_file(request.repo_id, name)
+                # Truncate large files
+                content = file_data["content"][:2000]
+                key_files.append(f"### {name}\n```\n{content}\n```")
+            except:
+                pass
+
+        key_files_content = "\n\n".join(key_files) if key_files else "No key files found."
+
+        prompt = ARCHITECTURE_TEMPLATE.format(
+            file_tree=file_tree,
+            key_files_content=key_files_content,
+        )
+
+        service = OpenRouterService(request.api_key)
+        analysis = await service.complete(prompt, ARCHITECTURE_SYSTEM, max_tokens=8000)
+
+        return {"analysis": analysis}
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Architecture analysis failed: {str(e)}")
+
+
+@router.websocket("/stream")
+async def stream_explanation(websocket: WebSocket):
+    """
+    WebSocket endpoint for streaming explanations.
+
+    Client sends JSON:
+    {
+        "type": "line" | "range" | "architecture",
+        "api_key": "...",
+        "repo_id": "...",
+        "file_path": "...",
+        "line_number": 42,
+        "context_lines": 10
+    }
+
+    Server streams JSON:
+    {"type": "start", "metadata": {...}}
+    {"type": "chunk", "content": "..."}
+    {"type": "end"}
+    {"type": "error", "content": "..."}
+    """
+    await websocket.accept()
+
+    try:
+        while True:
+            # Receive request
+            data = await websocket.receive_text()
+            request = json.loads(data)
+
+            request_type = request.get("type", "line")
+            api_key = request.get("api_key")
+
+            if not api_key:
+                await websocket.send_json({
+                    "type": "error",
+                    "content": "API key is required"
+                })
+                continue
+
+            try:
+                if request_type == "line":
+                    await stream_line_explanation(websocket, request)
+                elif request_type == "range":
+                    await stream_range_explanation(websocket, request)
+                elif request_type == "architecture":
+                    await stream_architecture_analysis(websocket, request)
+                else:
+                    await websocket.send_json({
+                        "type": "error",
+                        "content": f"Unknown request type: {request_type}"
+                    })
+            except Exception as e:
+                await websocket.send_json({
+                    "type": "error",
+                    "content": str(e)
+                })
+
+    except WebSocketDisconnect:
+        pass
+
+
+async def stream_line_explanation(websocket: WebSocket, request: dict):
+    """Stream a line explanation."""
+    file_data = await repo_manager.read_file(
+        request["repo_id"], request["file_path"]
+    )
+    content = file_data["content"]
+    language = file_data["language"]
+
+    line_number = request["line_number"]
+    context_lines = request.get("context_lines", 10)
+
+    # Get line with context
+    context_before, line_code, context_after = code_parser.get_line_with_context(
+        content, line_number, context_lines
+    )
+
+    # Send start message
+    await websocket.send_json({
+        "type": "start",
+        "metadata": {
+            "line_number": line_number,
+            "line_code": line_code,
+            "language": language,
+        }
+    })
+
+    # Build prompt
+    prompt = LINE_EXPLAIN_TEMPLATE.format(
+        filename=request["file_path"],
+        language=language,
+        line_number=line_number,
+        line_code=line_code,
+        context_before=context_before,
+        context_after=context_after,
+    )
+
+    # Stream response
+    service = OpenRouterService(request["api_key"])
+    full_response = ""
+
+    async for chunk in service.stream_completion(prompt, LINE_EXPLAIN_SYSTEM):
+        full_response += chunk
+        await websocket.send_json({
+            "type": "chunk",
+            "content": chunk
+        })
+
+    # Cache the result
+    explanation_cache.set(
+        request["file_path"], content, line_number, full_response
+    )
+
+    await websocket.send_json({"type": "end"})
+
+
+async def stream_range_explanation(websocket: WebSocket, request: dict):
+    """Stream a range explanation."""
+    file_data = await repo_manager.read_file(
+        request["repo_id"], request["file_path"]
+    )
+    content = file_data["content"]
+    language = file_data["language"]
+
+    start_line = request["start_line"]
+    end_line = request["end_line"]
+
+    code_range = code_parser.get_line_range(content, start_line, end_line)
+
+    await websocket.send_json({
+        "type": "start",
+        "metadata": {
+            "start_line": start_line,
+            "end_line": end_line,
+            "language": language,
+        }
+    })
+
+    prompt = f"""**File**: {request["file_path"]}
+**Language**: {language}
+**Lines {start_line}-{end_line}**:
+```{language}
+{code_range}
+```
+
+Explain this code block with these sections:
+
+## Overview
+[What does this code block accomplish?]
+
+## Step-by-Step Breakdown
+[Walk through the code logically]
+
+## Key Concepts
+[Important programming concepts]
+
+## Diagram
+```mermaid
+[Show logic flow if helpful]
+```
+"""
+
+    service = OpenRouterService(request["api_key"])
+
+    async for chunk in service.stream_completion(prompt, LINE_EXPLAIN_SYSTEM):
+        await websocket.send_json({
+            "type": "chunk",
+            "content": chunk
+        })
+
+    await websocket.send_json({"type": "end"})
+
+
+async def stream_architecture_analysis(websocket: WebSocket, request: dict):
+    """Stream architecture analysis."""
+    repo_path = repo_manager.get_repo_path(request["repo_id"])
+    repo_info = await repo_manager.load_local(str(repo_path))
+
+    def tree_to_string(node, prefix=""):
+        result = []
+        if node.type == "file":
+            result.append(f"{prefix}{node.name}")
+        else:
+            result.append(f"{prefix}{node.name}/")
+            if node.children:
+                for child in node.children:
+                    result.extend(tree_to_string(child, prefix + "  "))
+        return result
+
+    tree_lines = tree_to_string(repo_info["file_tree"])
+    file_tree = "\n".join(tree_lines)
+
+    await websocket.send_json({
+        "type": "start",
+        "metadata": {
+            "repo_id": request["repo_id"],
+            "file_count": repo_info["file_count"],
+        }
+    })
+
+    # Read key files
+    key_files = []
+    key_file_names = [
+        "main.py", "app.py", "index.js", "index.ts",
+        "package.json", "pyproject.toml", "README.md",
+    ]
+
+    for name in key_file_names:
+        try:
+            file_data = await repo_manager.read_file(request["repo_id"], name)
+            content = file_data["content"][:2000]
+            key_files.append(f"### {name}\n```\n{content}\n```")
+        except:
+            pass
+
+    key_files_content = "\n\n".join(key_files) if key_files else "No key files found."
+
+    prompt = ARCHITECTURE_TEMPLATE.format(
+        file_tree=file_tree,
+        key_files_content=key_files_content,
+    )
+
+    service = OpenRouterService(request["api_key"])
+
+    async for chunk in service.stream_completion(prompt, ARCHITECTURE_SYSTEM, max_tokens=8000):
+        await websocket.send_json({
+            "type": "chunk",
+            "content": chunk
+        })
+
+    await websocket.send_json({"type": "end"})
