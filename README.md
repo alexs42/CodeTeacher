@@ -1,0 +1,536 @@
+# CodeTeacher 📚
+
+An educational code explanation tool powered by AI that helps developers learn and understand code through interactive line-by-line explanations, architectural analysis, and contextual chat.
+
+![CodeTeacher](https://img.shields.io/badge/AI-Powered-blue) ![Python](https://img.shields.io/badge/Python-3.11+-green) ![React](https://img.shields.io/badge/React-18+-61dafb) ![TypeScript](https://img.shields.io/badge/TypeScript-5+-3178c6)
+
+## ✨ Features
+
+### 🎯 Core Functionality
+
+- **Line-by-Line Code Explanation**: Click any line of code to get an AI-powered explanation
+  - Token breakdown and meaning
+  - Parameter/argument analysis
+  - Contextual understanding of how it fits in the codebase
+  - Related concepts to explore
+  - Interactive Mermaid diagrams when helpful
+
+- **Repository Analysis**: Load local repositories or clone from GitHub
+  - Automatic language detection
+  - File tree visualization
+  - Support for 20+ programming languages
+
+- **Architectural Overview**: Get high-level understanding of codebases
+  - Project structure analysis
+  - Entry point identification
+  - Component relationship diagrams
+  - Data flow visualization
+
+- **Interactive Code Chat**: Ask questions about the code you're viewing
+  - Context-aware conversations
+  - Code reference linking
+  - Markdown-formatted responses with syntax highlighting
+
+### 🤖 AI Model Selection
+
+- **Multiple AI Models**: Choose from 6 pre-configured popular models
+  - **Claude Opus 4.5** (⭐ Recommended) - Most capable for complex code
+  - **Claude Sonnet 4.5** - Balanced performance and speed
+  - **Claude Haiku 4** - Fastest and most economical
+  - **GPT-4o** - OpenAI's latest multimodal model
+  - **Gemini Pro 1.5** - Google's advanced model with large context
+  - **Llama 3.1 70B** - Open-source, cost-effective option
+
+- **Custom Model Support**: Add any model available on OpenRouter
+  - Easy model addition through Settings
+  - Persistent model preferences
+  - Model information display (provider, context window, description)
+
+### 💡 Smart Features
+
+- **Explanation Caching**: Avoid redundant API calls with intelligent caching
+- **Streaming Responses**: Real-time response streaming for immediate feedback
+- **Syntax Highlighting**: Monaco Editor with support for 20+ languages
+- **Dark/Light Mode**: Comfortable reading in any environment
+- **Persistent Sessions**: Your settings and preferences are saved
+
+## 🏗️ Architecture
+
+### Technology Stack
+
+**Backend:**
+- FastAPI (Python 3.11+)
+- OpenRouter API integration
+- WebSocket support for streaming
+- In-memory caching system
+
+**Frontend:**
+- React 18 with TypeScript
+- Vite for build tooling
+- Zustand for state management
+- Monaco Editor for code viewing
+- Tailwind CSS for styling
+- React Markdown with Mermaid diagram support
+
+**API Integration:**
+- OpenRouter API (supports Claude, GPT, Gemini, Llama, and more)
+- Streaming via WebSockets
+- RESTful endpoints for repository management
+
+### System Architecture
+
+```
+┌─────────────────┐
+│   Frontend      │
+│  (React + TS)   │
+└────────┬────────┘
+         │
+         │ HTTP/WebSocket
+         │
+┌────────▼────────┐
+│   Backend       │
+│   (FastAPI)     │
+└────────┬────────┘
+         │
+         │ API Calls
+         │
+┌────────▼────────┐
+│  OpenRouter     │
+│   API Gateway   │
+└────────┬────────┘
+         │
+    ┌────┴────┐
+    │         │
+┌───▼──┐  ┌──▼───┐
+│Claude│  │ GPT  │  (and other models)
+└──────┘  └──────┘
+```
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- **Python 3.11+**
+- **Node.js 18+** and npm
+- **OpenRouter API Key** ([Get one here](https://openrouter.ai/keys))
+- **Git** (optional, for cloning repositories)
+
+### Installation
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/yourusername/CodeTeacher.git
+   cd CodeTeacher
+   ```
+
+2. **Set up the backend:**
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   ```
+
+3. **Set up the frontend:**
+   ```bash
+   cd frontend
+   npm install
+   ```
+
+### Running the Application
+
+1. **Start the backend server:**
+   ```bash
+   cd backend
+   python main.py
+   ```
+   The backend will start on `http://localhost:8000`
+
+2. **Start the frontend development server:**
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+   The frontend will start on `http://localhost:5173`
+
+3. **Open your browser:**
+   Navigate to `http://localhost:5173`
+
+### First-Time Setup
+
+When you first open CodeTeacher, you'll see a setup modal:
+
+1. **Enter your OpenRouter API Key** (required)
+   - Get your key from [OpenRouter](https://openrouter.ai/keys)
+   - Your key is stored locally in your browser
+
+2. **Select an AI Model** (optional, defaults to Claude Opus 4.5)
+   - Choose from pre-configured models
+   - Each model has different strengths and costs
+
+3. **Enter GitHub Token** (optional, for private repos)
+   - Only needed if you want to clone private GitHub repositories
+
+4. Click **Get Started** to begin!
+
+## 📖 Usage Guide
+
+### Loading a Repository
+
+**Option 1: Local Repository**
+```
+1. Click "Open Repository" in the header
+2. Enter the full path to your local repository
+   Example: /Users/username/projects/myapp
+3. Click "Load"
+```
+
+**Option 2: GitHub Repository**
+```
+1. Click "Open Repository" in the header
+2. Enter the GitHub URL
+   Example: https://github.com/username/repo
+3. Click "Load"
+```
+
+### Getting Code Explanations
+
+1. **Select a file** from the file tree on the left
+2. **Click any line** in the code editor
+3. **View the explanation** in the right panel
+4. Explanations include:
+   - Purpose of the line
+   - Token breakdown
+   - Parameter details
+   - Contextual information
+   - Related concepts
+   - Visual diagrams (when helpful)
+
+### Using the Chat Feature
+
+1. **Expand the chat panel** at the bottom of the explanation pane
+2. **Ask questions** about the code you're viewing
+   - "What does this function do?"
+   - "How can I optimize this code?"
+   - "What are potential bugs here?"
+3. **Get contextual answers** based on your current file and line
+
+### Changing AI Models
+
+1. **Click the Settings icon** (⚙️) in the header
+2. **Browse available models** with descriptions
+3. **Select a different model** by clicking on it
+4. **Add custom models** using the "Add Custom Model" button
+   - Enter the OpenRouter model ID (e.g., `anthropic/claude-3-opus`)
+   - Provide a display name and description
+   - Set the context window size
+
+### Viewing Architecture
+
+1. **Load a repository**
+2. **Click on the repository name** or use the architecture view
+3. **Get an overview** including:
+   - Project structure
+   - Entry points
+   - Component relationships
+   - Architecture diagrams
+   - Key dependencies
+
+## ⚙️ Configuration
+
+### Environment Variables (Backend)
+
+Create a `.env` file in the `backend` directory (optional):
+
+```env
+# Server Configuration
+HOST=0.0.0.0
+PORT=8000
+
+# CORS Settings
+CORS_ORIGINS=http://localhost:5173,http://localhost:3000
+
+# Cache Settings
+CACHE_MAX_SIZE=1000
+CACHE_TTL_MINUTES=60
+```
+
+### Model Configuration (Frontend)
+
+Models are configured in `frontend/src/config/models.ts`:
+
+```typescript
+export const DEFAULT_MODELS: ModelOption[] = [
+  {
+    id: "anthropic/claude-opus-4-5-20251101",
+    name: "Claude Opus 4.5",
+    provider: "Anthropic",
+    description: "Most capable model, best for complex code",
+    contextWindow: 200000,
+    recommended: true
+  },
+  // Add more models here
+]
+```
+
+### Storage
+
+- **API Keys**: Stored in browser localStorage (never sent to our servers)
+- **Model Preferences**: Persisted in browser localStorage
+- **Custom Models**: Saved locally per browser
+- **Chat History**: Temporary, cleared on refresh
+- **Explanation Cache**: Temporary, in-memory only
+
+## 🛠️ Development
+
+### Project Structure
+
+```
+CodeTeacher/
+├── backend/
+│   ├── main.py                 # FastAPI application entry point
+│   ├── models/
+│   │   └── schemas.py          # Pydantic models
+│   ├── routers/
+│   │   ├── repos.py            # Repository endpoints
+│   │   ├── files.py            # File operations
+│   │   ├── explain.py          # Explanation endpoints
+│   │   └── chat.py             # Chat endpoints
+│   ├── services/
+│   │   ├── openrouter.py       # OpenRouter API client
+│   │   ├── repo_manager.py     # Repository management
+│   │   ├── code_parser.py      # Code analysis
+│   │   └── explanation_cache.py # Caching system
+│   └── tests/                  # Backend tests
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── code/           # Code editor components
+│   │   │   ├── chat/           # Chat interface
+│   │   │   ├── explanation/    # Explanation panel
+│   │   │   ├── settings/       # Settings & model management
+│   │   │   ├── setup/          # Initial setup modal
+│   │   │   └── layout/         # Header, layout components
+│   │   ├── config/
+│   │   │   └── models.ts       # Model configuration
+│   │   ├── services/
+│   │   │   └── api.ts          # API client
+│   │   ├── store/
+│   │   │   └── codeStore.ts    # Zustand state management
+│   │   └── styles/
+│   │       └── theme.css       # Theme variables
+│   └── tests/                  # Frontend tests
+│
+└── docs/                       # Documentation
+```
+
+### Running Tests
+
+**Backend tests:**
+```bash
+cd backend
+pytest
+```
+
+**Frontend tests:**
+```bash
+cd frontend
+npm test
+```
+
+**Type checking:**
+```bash
+cd frontend
+npm run type-check
+```
+
+### Building for Production
+
+**Frontend:**
+```bash
+cd frontend
+npm run build
+```
+Output will be in `frontend/dist/`
+
+**Backend:**
+```bash
+cd backend
+# Backend runs directly with Python, no build step needed
+```
+
+### API Documentation
+
+Once the backend is running, visit:
+- **Swagger UI**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
+
+### Adding New Models
+
+To add new pre-configured models:
+
+1. Edit `frontend/src/config/models.ts`
+2. Add to the `DEFAULT_MODELS` array:
+   ```typescript
+   {
+     id: "provider/model-name",
+     name: "Display Name",
+     provider: "Provider Name",
+     description: "Brief description",
+     contextWindow: 100000,
+     recommended: false  // Set to true for default
+   }
+   ```
+
+To find available model IDs, visit [OpenRouter Models](https://openrouter.ai/models)
+
+## 🐛 Troubleshooting
+
+### "API key is required" Error
+
+**Solution:** Enter your OpenRouter API key in the setup modal or settings.
+
+### Backend Connection Error
+
+**Check:**
+1. Backend is running on port 8000
+2. No firewall blocking the connection
+3. CORS settings allow your frontend URL
+
+**Fix:**
+```bash
+cd backend
+python main.py
+# Should see: "Uvicorn running on http://0.0.0.0:8000"
+```
+
+### "Model not found" Error
+
+**Solution:**
+1. Verify the model ID is correct (check [OpenRouter Models](https://openrouter.ai/models))
+2. Ensure you have credits on OpenRouter
+3. Try switching to a different model
+
+### Repository Won't Load
+
+**For local repos:**
+- Verify the path is correct and absolute
+- Ensure you have read permissions
+- Check that it's actually a directory (not a file)
+
+**For GitHub repos:**
+- Check the URL is correct
+- For private repos, add a GitHub token
+- Ensure the repository exists and is accessible
+
+### Slow Explanations
+
+**Solutions:**
+1. Switch to a faster model (Claude Haiku 4)
+2. Check your internet connection
+3. OpenRouter may be experiencing high load
+4. Reduce context_lines in requests
+
+### Chat History Disappeared
+
+**Note:** Chat history is not persisted. It clears when you:
+- Refresh the page
+- Load a different repository
+- Close the browser
+
+**Workaround:** Copy important conversations before refreshing.
+
+## 🤝 Contributing
+
+We welcome contributions! Here's how to get started:
+
+1. **Fork the repository**
+2. **Create a feature branch**
+   ```bash
+   git checkout -b feature/amazing-feature
+   ```
+3. **Make your changes**
+4. **Run tests**
+   ```bash
+   pytest                    # Backend
+   npm test                  # Frontend
+   npm run type-check        # TypeScript
+   ```
+5. **Commit with clear messages**
+   ```bash
+   git commit -m "Add amazing feature"
+   ```
+6. **Push to your fork**
+   ```bash
+   git push origin feature/amazing-feature
+   ```
+7. **Open a Pull Request**
+
+### Code Style
+
+- **Python:** Follow PEP 8
+- **TypeScript:** ESLint configuration provided
+- **React:** Functional components with hooks
+- **Commits:** Use conventional commits format
+
+## 📝 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- **OpenRouter** for providing unified AI model access
+- **Anthropic** for Claude models
+- **Monaco Editor** for the excellent code editor
+- **FastAPI** for the robust backend framework
+- **React** community for amazing tools and libraries
+
+## 📞 Support
+
+- **Issues**: [GitHub Issues](https://github.com/yourusername/CodeTeacher/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/CodeTeacher/discussions)
+- **Documentation**: See the `docs/` directory for detailed documentation
+
+## 🗺️ Roadmap
+
+- [ ] Multi-file code explanations
+- [ ] Code diff explanations
+- [ ] Explanation history and bookmarks
+- [ ] Export explanations to Markdown
+- [ ] Collaborative features (share explanations)
+- [ ] VS Code extension
+- [ ] Cost tracking and usage analytics
+- [ ] Model performance comparison
+- [ ] Support for more AI providers
+- [ ] Offline mode with local models
+
+## ⚡ Performance Tips
+
+1. **Use caching**: Explanations are cached to avoid redundant API calls
+2. **Choose appropriate models**:
+   - Use Claude Opus for complex analysis
+   - Use Claude Haiku for quick explanations
+   - Use Llama for cost-effective bulk explanations
+3. **Limit context**: Smaller context windows = faster responses
+4. **Close unused repositories**: Keep only one repo loaded at a time
+
+## 🔒 Security & Privacy
+
+- **API keys** are stored locally in your browser only
+- **No data** is sent to our servers (all communication is direct to OpenRouter)
+- **Code** never leaves your machine except when sent to OpenRouter for explanation
+- **Open source**: Audit the code yourself
+- **No tracking**: We don't collect any analytics or usage data
+
+## 📚 Additional Resources
+
+- [OpenRouter Documentation](https://openrouter.ai/docs)
+- [Claude API Documentation](https://docs.anthropic.com/)
+- [Model Selection Guide](OPENROUTER_MODEL_SELECTION_PLAN.md)
+- [System Overview](SYSTEM_OVERVIEW.md)
+- [Test Summary](TEST_SUMMARY.md)
+
+---
+
+**Made with ❤️ by developers, for developers**
+
+*CodeTeacher - Learn code, one line at a time.*
