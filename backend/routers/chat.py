@@ -58,7 +58,7 @@ async def chat(request: ChatRequest):
 
 Provide a helpful, educational response:"""
 
-        service = OpenRouterService(request.api_key)
+        service = OpenRouterService(request.api_key, request.model)
         response = await service.complete(prompt, CHAT_SYSTEM)
 
         # Check if response contains a mermaid diagram
@@ -151,7 +151,8 @@ Provide a helpful, educational response:"""
 
                 await websocket.send_json({"type": "start"})
 
-                service = OpenRouterService(api_key)
+                model = request.get("model", "anthropic/claude-opus-4-5-20251101")
+                service = OpenRouterService(api_key, model)
                 async for chunk in service.stream_completion(prompt, CHAT_SYSTEM):
                     await websocket.send_json({
                         "type": "chunk",

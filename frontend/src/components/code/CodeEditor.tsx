@@ -41,6 +41,7 @@ export default function CodeEditor() {
     isDarkMode,
     repoId,
     apiKey,
+    selectedModel,
     setExplanation,
     setIsExplaining,
     appendExplanation,
@@ -116,6 +117,7 @@ export default function CodeEditor() {
         const request: LineExplainRequest = {
           type: 'line',
           api_key: apiKey,
+          model: selectedModel,
           repo_id: repoId,
           file_path: currentFile,
           line_number: lineNumber,
@@ -126,7 +128,7 @@ export default function CodeEditor() {
 
       wsRef.current = ws
     },
-    [apiKey, repoId, currentFile, fileContent, setIsExplaining, setExplanation, appendExplanation]
+    [apiKey, selectedModel, repoId, currentFile, fileContent, setIsExplaining, setExplanation, appendExplanation]
   )
 
   // Update line highlighting when selected line changes

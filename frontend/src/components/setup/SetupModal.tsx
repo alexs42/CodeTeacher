@@ -1,14 +1,28 @@
 import { useState } from 'react'
-import { X, Key, Github, ExternalLink, Eye, EyeOff } from 'lucide-react'
+import { X, Key, Github, ExternalLink, Eye, EyeOff, Sparkles } from 'lucide-react'
 import { useCodeStore } from '../../store/codeStore'
+import { DEFAULT_MODELS, getModelById } from '../../config/models'
 
 export default function SetupModal() {
-  const { apiKey, githubToken, setApiKey, setGithubToken, setShowSetupModal } = useCodeStore()
+  const {
+    apiKey,
+    githubToken,
+    selectedModel,
+    customModels,
+    setApiKey,
+    setGithubToken,
+    setSelectedModel,
+    setShowSetupModal
+  } = useCodeStore()
 
   const [tempApiKey, setTempApiKey] = useState(apiKey || '')
   const [tempGithubToken, setTempGithubToken] = useState(githubToken || '')
+  const [tempModel, setTempModel] = useState(selectedModel)
   const [showApiKey, setShowApiKey] = useState(false)
   const [showGithubToken, setShowGithubToken] = useState(false)
+
+  const allModels = [...DEFAULT_MODELS, ...customModels]
+  const currentModel = getModelById(tempModel, customModels)
 
   const handleSave = () => {
     if (tempApiKey.trim()) {
@@ -17,6 +31,7 @@ export default function SetupModal() {
     if (tempGithubToken.trim()) {
       setGithubToken(tempGithubToken.trim())
     }
+    setSelectedModel(tempModel)
     if (tempApiKey.trim()) {
       setShowSetupModal(false)
     }
@@ -79,6 +94,30 @@ export default function SetupModal() {
               Get your API key from OpenRouter
               <ExternalLink className="w-3 h-3" />
             </a>
+          </div>
+
+          {/* Model Selection */}
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Sparkles className="w-4 h-4 text-ct-primary" />
+              AI Model
+            </label>
+            <select
+              value={tempModel}
+              onChange={(e) => setTempModel(e.target.value)}
+              className="w-full px-4 py-3 bg-ct-bg border border-ct-border rounded-lg text-sm focus:outline-none focus:border-ct-primary"
+            >
+              {allModels.map(model => (
+                <option key={model.id} value={model.id}>
+                  {model.name} {model.recommended ? '⭐ Recommended' : ''} {model.provider ? `(${model.provider})` : ''}
+                </option>
+              ))}
+            </select>
+            {currentModel && (
+              <p className="text-xs text-ct-text-secondary">
+                {currentModel.description}
+              </p>
+            )}
           </div>
 
           {/* GitHub Token (optional) */}

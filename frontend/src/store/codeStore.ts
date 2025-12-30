@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { ModelOption, DEFAULT_MODELS, getDefaultModel } from '../config/models'
 
 // Types
 export interface FileNode {
@@ -15,12 +16,22 @@ export interface ChatMessage {
   content: string
 }
 
+export type { ModelOption }
+
 interface CodeStore {
   // API Configuration
   apiKey: string | null
   githubToken: string | null
   setApiKey: (key: string) => void
   setGithubToken: (token: string) => void
+
+  // Model Selection
+  selectedModel: string
+  customModels: ModelOption[]
+  setSelectedModel: (modelId: string) => void
+  addCustomModel: (model: ModelOption) => void
+  removeCustomModel: (modelId: string) => void
+  getAllModels: () => ModelOption[]
 
   // Repository state
   repoId: string | null
@@ -57,6 +68,8 @@ interface CodeStore {
   toggleDarkMode: () => void
   showSetupModal: boolean
   setShowSetupModal: (show: boolean) => void
+  showSettingsModal: boolean
+  setShowSettingsModal: (show: boolean) => void
 }
 
 export const useCodeStore = create<CodeStore>()(
@@ -67,6 +80,25 @@ export const useCodeStore = create<CodeStore>()(
       githubToken: null,
       setApiKey: (key) => set({ apiKey: key, showSetupModal: false }),
       setGithubToken: (token) => set({ githubToken: token }),
+
+      // Model Selection
+      selectedModel: getDefaultModel().id,
+      customModels: [],
+      setSelectedModel: (modelId) => set({ selectedModel: modelId }),
+      addCustomModel: (model) => set((state) => ({
+        customModels: [...state.customModels, { ...model, isCustom: true }]
+      })),
+      removeCustomModel: (modelId) => set((state) => ({
+        customModels: state.customModels.filter(m => m.id !== modelId)
+      })),
+      getAllModels: (): ModelOption[] => {
+        // Access state through useCodeStore.getState() after initialization
+        if (typeof useCodeStore !== 'undefined' && useCodeStore.getState) {
+          const state = useCodeStore.getState()
+          return [...DEFAULT_MODELS, ...state.customModels]
+        }
+        return DEFAULT_MODELS
+      },
 
       // Repository state
       repoId: null,
@@ -135,6 +167,8 @@ export const useCodeStore = create<CodeStore>()(
       toggleDarkMode: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
       showSetupModal: true,
       setShowSetupModal: (show) => set({ showSetupModal: show }),
+      showSettingsModal: false,
+      setShowSettingsModal: (show) => set({ showSettingsModal: show }),
     }),
     {
       name: 'codeteacher-storage',
@@ -142,6 +176,8 @@ export const useCodeStore = create<CodeStore>()(
         apiKey: state.apiKey,
         githubToken: state.githubToken,
         isDarkMode: state.isDarkMode,
+        selectedModel: state.selectedModel,
+        customModels: state.customModels,
       }),
     }
   )

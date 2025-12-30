@@ -6,10 +6,11 @@ import Header from './components/layout/Header'
 import CodePanel from './components/code/CodePanel'
 import ExplanationPanel from './components/explanation/ExplanationPanel'
 import SetupModal from './components/setup/SetupModal'
+import SettingsModal from './components/settings/SettingsModal'
 import './styles/theme.css'
 
 function App() {
-  const { isDarkMode, apiKey, showSetupModal, setShowSetupModal } = useCodeStore()
+  const { isDarkMode, apiKey, showSetupModal, showSettingsModal, setShowSetupModal, setShowSettingsModal } = useCodeStore()
 
   // Apply dark/light mode class to document
   useEffect(() => {
@@ -39,6 +40,7 @@ function App() {
       </div>
 
       {showSetupModal && <SetupModal />}
+      <SettingsModal isOpen={showSettingsModal} onClose={() => setShowSettingsModal(false)} />
     </div>
   )
 }

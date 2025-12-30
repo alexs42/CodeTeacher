@@ -8,6 +8,7 @@ import { createChatStream, ChatStreamRequest } from '../../services/api'
 export default function ChatBox() {
   const {
     apiKey,
+    selectedModel,
     repoId,
     currentFile,
     selectedLine,
@@ -95,6 +96,7 @@ export default function ChatBox() {
     ws.onopen = () => {
       const request: ChatStreamRequest = {
         api_key: apiKey,
+        model: selectedModel,
         repo_id: repoId,
         file_path: currentFile || undefined,
         line_range: selectedLine ? [Math.max(1, selectedLine - 5), selectedLine + 5] : undefined,

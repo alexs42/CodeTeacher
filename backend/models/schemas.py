@@ -55,6 +55,10 @@ class FileContentResponse(BaseModel):
 class LineExplainRequest(BaseModel):
     """Request to explain a specific line."""
     api_key: str = Field(..., description="OpenRouter API key")
+    model: str = Field(
+        default="anthropic/claude-opus-4-5-20251101",
+        description="OpenRouter model ID to use"
+    )
     repo_id: str
     file_path: str
     line_number: int = Field(..., ge=1)
@@ -64,6 +68,10 @@ class LineExplainRequest(BaseModel):
 class RangeExplainRequest(BaseModel):
     """Request to explain a range of lines."""
     api_key: str
+    model: str = Field(
+        default="anthropic/claude-opus-4-5-20251101",
+        description="OpenRouter model ID to use"
+    )
     repo_id: str
     file_path: str
     start_line: int = Field(..., ge=1)
@@ -73,6 +81,10 @@ class RangeExplainRequest(BaseModel):
 class ArchitectureRequest(BaseModel):
     """Request for repository architecture analysis."""
     api_key: str
+    model: str = Field(
+        default="anthropic/claude-opus-4-5-20251101",
+        description="OpenRouter model ID to use"
+    )
     repo_id: str
     max_files: int = Field(default=50, ge=1, le=200)
 
@@ -109,6 +121,10 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     """Request for chat with code context."""
     api_key: str
+    model: str = Field(
+        default="anthropic/claude-opus-4-5-20251101",
+        description="OpenRouter model ID to use"
+    )
     repo_id: str
     file_path: Optional[str] = None
     line_range: Optional[tuple[int, int]] = None
