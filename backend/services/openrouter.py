@@ -9,17 +9,26 @@ import httpx
 
 # OpenRouter API configuration
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODEL_ID = "anthropic/claude-opus-4-5-20251101"
+DEFAULT_MODEL = "anthropic/claude-opus-4-5-20251101"
 
 
 class OpenRouterService:
     """
     Service for interacting with Claude via OpenRouter API.
     Handles streaming responses for real-time UI updates.
+    Supports configurable model selection.
     """
 
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, model: str = DEFAULT_MODEL):
+        """
+        Initialize OpenRouter service.
+
+        Args:
+            api_key: OpenRouter API key
+            model: Model ID to use (e.g., "anthropic/claude-opus-4-5-20251101")
+        """
         self.api_key = api_key
+        self.model = model
         self.headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
@@ -52,7 +61,7 @@ class OpenRouterService:
         messages.append({"role": "user", "content": prompt})
 
         payload = {
-            "model": MODEL_ID,
+            "model": self.model,
             "messages": messages,
             "max_tokens": max_tokens,
             "temperature": temperature,
@@ -110,7 +119,7 @@ class OpenRouterService:
         messages.append({"role": "user", "content": prompt})
 
         payload = {
-            "model": MODEL_ID,
+            "model": self.model,
             "messages": messages,
             "max_tokens": max_tokens,
             "temperature": temperature,

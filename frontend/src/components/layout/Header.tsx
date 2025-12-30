@@ -13,6 +13,7 @@ export default function Header() {
     apiKey,
     githubToken,
     setShowSetupModal,
+    setShowSettingsModal,
   } = useCodeStore()
 
   const [isLoading, setIsLoading] = useState(false)
@@ -116,7 +117,7 @@ export default function Header() {
         )}
 
         <button
-          onClick={() => setShowSetupModal(true)}
+          onClick={() => setShowSettingsModal(true)}
           className="p-2 hover:bg-ct-bg rounded-lg transition-colors"
           title="Settings"
         >
