@@ -12,7 +12,6 @@ export default function Header() {
     clearRepo,
     apiKey,
     githubToken,
-    setShowSetupModal,
     setShowSettingsModal,
   } = useCodeStore()
 

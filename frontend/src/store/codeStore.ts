@@ -91,9 +91,13 @@ export const useCodeStore = create<CodeStore>()(
       removeCustomModel: (modelId) => set((state) => ({
         customModels: state.customModels.filter(m => m.id !== modelId)
       })),
-      getAllModels: () => {
-        const state = useCodeStore.getState()
-        return [...DEFAULT_MODELS, ...state.customModels]
+      getAllModels: (): ModelOption[] => {
+        // Access state through useCodeStore.getState() after initialization
+        if (typeof useCodeStore !== 'undefined' && useCodeStore.getState) {
+          const state = useCodeStore.getState()
+          return [...DEFAULT_MODELS, ...state.customModels]
+        }
+        return DEFAULT_MODELS
       },
 
       // Repository state
