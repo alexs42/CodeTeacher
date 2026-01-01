@@ -115,7 +115,7 @@ An educational code explanation tool powered by AI that helps developers learn a
 - **OpenRouter API Key** ([Get one here](https://openrouter.ai/keys))
 - **Git** (optional, for cloning repositories)
 
-### Installation
+### Installation & Running
 
 1. **Clone the repository:**
    ```bash
@@ -123,36 +123,23 @@ An educational code explanation tool powered by AI that helps developers learn a
    cd CodeTeacher
    ```
 
-2. **Set up the backend:**
+2. **Start the application:**
    ```bash
-   cd backend
-   pip install -r requirements.txt
+   ./start.sh
    ```
-
-3. **Set up the frontend:**
-   ```bash
-   cd frontend
-   npm install
-   ```
-
-### Running the Application
-
-1. **Start the backend server:**
-   ```bash
-   cd backend
-   python main.py
-   ```
-   The backend will start on `http://localhost:8000`
-
-2. **Start the frontend development server:**
-   ```bash
-   cd frontend
-   npm run dev
-   ```
-   The frontend will start on `http://localhost:5173`
+   This single command sets up virtual environments, installs all dependencies, and starts both servers.
 
 3. **Open your browser:**
    Navigate to `http://localhost:5173`
+
+   - Backend API: `http://localhost:8000`
+   - Frontend: `http://localhost:5173`
+
+**Alternative: Run servers separately**
+```bash
+./start-backend.sh   # Backend only (port 8000)
+./start-frontend.sh  # Frontend only (port 5173)
+```
 
 ### First-Time Setup
 
@@ -285,6 +272,9 @@ export const DEFAULT_MODELS: ModelOption[] = [
 
 ```
 CodeTeacher/
+├── start.sh                    # Start both servers (single command)
+├── start-backend.sh            # Start backend only
+├── start-frontend.sh           # Start frontend only
 ├── backend/
 │   ├── main.py                 # FastAPI application entry point
 │   ├── models/

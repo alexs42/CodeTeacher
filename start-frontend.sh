@@ -1,14 +1,12 @@
 #!/bin/bash
-# Start CodeTeacher Frontend
+# Start CodeTeacher Frontend - Single command setup & run
+
+set -e  # Exit on error
 
 cd "$(dirname "$0")/frontend"
 
-# Check if node_modules exists
-if [ ! -d "node_modules" ]; then
-    echo "Installing dependencies..."
-    npm install
-fi
+# Install deps if needed (npm ci is faster when lock file exists)
+[ ! -d "node_modules" ] && npm install --silent
 
-# Start the dev server
 echo "Starting CodeTeacher frontend on http://localhost:5173"
 npm run dev

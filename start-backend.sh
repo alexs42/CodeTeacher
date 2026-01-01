@@ -1,21 +1,18 @@
 #!/bin/bash
-# Start CodeTeacher Backend
+# Start CodeTeacher Backend - Single command setup & run
+
+set -e  # Exit on error
 
 cd "$(dirname "$0")/backend"
 
-# Check if virtual environment exists
+# Create venv if needed (use python3 for Debian/Ubuntu compatibility)
 if [ ! -d "venv" ]; then
     echo "Creating virtual environment..."
-    python -m venv venv
+    python3 -m venv venv
 fi
 
-# Activate virtual environment
+# Activate and install deps quietly, then start server
 source venv/bin/activate
-
-# Install dependencies
-echo "Installing dependencies..."
-pip install -r requirements.txt
-
-# Start the server
+pip install -q -r requirements.txt
 echo "Starting CodeTeacher API server on http://localhost:8000"
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
