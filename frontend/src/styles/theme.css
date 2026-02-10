@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* CodeTeacher Theme Variables */
 
 :root {
@@ -191,4 +195,9 @@ code, pre, .font-mono {
   content: '|';
   animation: blink 1s infinite;
   color: var(--ct-primary);
+}
+
+/* Hide mermaid error elements that leak into the DOM on parse failures */
+[id^="dmermaid-"] {
+  display: none !important;
 }

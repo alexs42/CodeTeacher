@@ -25,21 +25,25 @@ function MermaidDiagram({ chart }: { chart: string }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (ref.current && chart) {
-      mermaid
-        .render(`mermaid-${Date.now()}`, chart)
-        .then(({ svg }) => {
-          if (ref.current) {
-            ref.current.innerHTML = svg
-          }
-        })
-        .catch((e) => {
-          console.error('Mermaid error:', e)
-          if (ref.current) {
-            ref.current.innerHTML = `<pre class="text-red-400 text-xs">${e.message}</pre>`
-          }
-        })
-    }
+    if (!ref.current || !chart) return
+
+    const id = `mermaid-${Date.now()}`
+
+    mermaid
+      .render(id, chart)
+      .then(({ svg }) => {
+        if (ref.current) {
+          ref.current.innerHTML = svg
+        }
+      })
+      .catch(() => {
+        // Clean up any leaked error elements mermaid may have injected
+        document.querySelectorAll(`#${id}, #d${id}`).forEach(el => el.remove())
+        // Fall back to showing raw code
+        if (ref.current) {
+          ref.current.innerHTML = `<pre class="bg-ct-bg p-4 rounded-lg overflow-x-auto text-sm font-mono text-ct-text-secondary"><code>${chart.replace(/</g, '&lt;')}</code></pre>`
+        }
+      })
   }, [chart])
 
   return <div ref={ref} className="my-4 flex justify-center overflow-x-auto" />

@@ -38,7 +38,6 @@ export default function CodeEditor() {
     fileContent,
     fileLanguage,
     selectedLine,
-    setSelectedLine,
     isDarkMode,
     repoId,
     apiKey,
@@ -51,27 +50,7 @@ export default function CodeEditor() {
   const editorRef = useRef<any>(null)
   const wsRef = useRef<WebSocket | null>(null)
   const decorationsRef = useRef<string[]>([])
-
-  const handleEditorMount: OnMount = (editor) => {
-    editorRef.current = editor
-
-    // Listen for cursor position changes
-    editor.onDidChangeCursorPosition((e) => {
-      const line = e.position.lineNumber
-      if (line !== selectedLine) {
-        setSelectedLine(line)
-      }
-    })
-
-    // Listen for clicks
-    editor.onMouseDown((e) => {
-      if (e.target.position) {
-        const line = e.target.position.lineNumber
-        setSelectedLine(line)
-        requestExplanation(line)
-      }
-    })
-  }
+  const requestExplanationRef = useRef<(line: number) => void>(() => {})
 
   // Request explanation for a line
   const requestExplanation = useCallback(
@@ -133,6 +112,30 @@ export default function CodeEditor() {
     },
     [apiKey, selectedModel, repoId, currentFile, fileContent, setIsExplaining, setExplanation, appendExplanation]
   )
+
+  // Keep ref in sync so Monaco event handlers always call the latest version
+  useEffect(() => {
+    requestExplanationRef.current = requestExplanation
+  }, [requestExplanation])
+
+  const handleEditorMount: OnMount = (editor) => {
+    editorRef.current = editor
+
+    // Listen for cursor position changes
+    editor.onDidChangeCursorPosition((e) => {
+      const line = e.position.lineNumber
+      useCodeStore.getState().setSelectedLine(line)
+    })
+
+    // Listen for clicks — use ref to always call the latest requestExplanation
+    editor.onMouseDown((e) => {
+      if (e.target.position) {
+        const line = e.target.position.lineNumber
+        useCodeStore.getState().setSelectedLine(line)
+        requestExplanationRef.current(line)
+      }
+    })
+  }
 
   // Update line highlighting when selected line changes
   useEffect(() => {

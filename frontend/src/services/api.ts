@@ -32,10 +32,14 @@ export interface FileContentResponse {
 
 // Repository API
 export async function loadLocalRepo(path: string): Promise<RepoLoadResponse> {
+  if (!path || !path.trim()) {
+    throw new Error('Repository path is required')
+  }
+
   const response = await fetch(`${API_BASE}/repos/load`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path }),
+    body: JSON.stringify({ path: path.trim() }),
   })
 
   if (!response.ok) {

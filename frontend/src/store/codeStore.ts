@@ -172,13 +172,26 @@ export const useCodeStore = create<CodeStore>()(
     }),
     {
       name: 'codeteacher-storage',
+      version: 1,
       partialize: (state) => ({
         apiKey: state.apiKey,
         githubToken: state.githubToken,
         isDarkMode: state.isDarkMode,
         selectedModel: state.selectedModel,
         customModels: state.customModels,
+        showSetupModal: state.showSetupModal,
       }),
+      migrate: (persisted: any, version: number) => {
+        if (version === 0) {
+          // v0 → v1: model IDs changed (e.g. claude-opus-4-5 → claude-opus-4.6)
+          // Reset to default if stored model no longer exists
+          const knownIds = DEFAULT_MODELS.map(m => m.id)
+          if (persisted.selectedModel && !knownIds.includes(persisted.selectedModel)) {
+            persisted.selectedModel = getDefaultModel().id
+          }
+        }
+        return persisted
+      },
     }
   )
 )
