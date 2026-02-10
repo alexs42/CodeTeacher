@@ -3,6 +3,10 @@
  * Defines available AI models and their metadata.
  */
 
+export interface ReasoningConfig {
+  effort: "none" | "minimal" | "low" | "medium" | "high" | "xhigh"
+}
+
 export interface ModelOption {
   id: string
   name: string
@@ -11,55 +15,51 @@ export interface ModelOption {
   contextWindow: number
   recommended?: boolean
   isCustom?: boolean
+  reasoning?: ReasoningConfig
 }
 
 /**
  * Default models available in CodeTeacher.
- * These are pre-configured popular models from OpenRouter.
+ * These are pre-configured frontier models from OpenRouter.
  */
 export const DEFAULT_MODELS: ModelOption[] = [
   {
-    id: "anthropic/claude-opus-4-5-20251101",
-    name: "Claude Opus 4.5",
+    id: "anthropic/claude-opus-4.6",
+    name: "Claude Opus 4.6",
     provider: "Anthropic",
-    description: "Most capable model, best for complex code analysis and explanations",
-    contextWindow: 200000,
+    description: "Anthropic's strongest model for coding and long-running professional tasks, 1M context",
+    contextWindow: 1000000,
     recommended: true
   },
   {
-    id: "anthropic/claude-sonnet-4-5",
-    name: "Claude Sonnet 4.5",
-    provider: "Anthropic",
-    description: "Balanced performance and speed, great for most use cases",
-    contextWindow: 200000
-  },
-  {
-    id: "anthropic/claude-haiku-4",
-    name: "Claude Haiku 4",
-    provider: "Anthropic",
-    description: "Fastest and most economical, good for simple explanations",
-    contextWindow: 200000
-  },
-  {
-    id: "openai/gpt-4o",
-    name: "GPT-4o",
+    id: "openai/gpt-5.2",
+    name: "GPT-5.2 (Thinking Medium)",
     provider: "OpenAI",
-    description: "OpenAI's latest multimodal model with strong reasoning",
-    contextWindow: 128000
+    description: "Frontier-grade adaptive reasoning model, strong at coding, math, and tool use",
+    contextWindow: 400000,
+    reasoning: { effort: "medium" }
   },
   {
-    id: "google/gemini-pro-1.5",
-    name: "Gemini Pro 1.5",
+    id: "openai/gpt-5.3-codex",
+    name: "GPT-5.3 Codex (Thinking Medium)",
+    provider: "OpenAI",
+    description: "OpenAI's most capable agentic coding model, 25% faster than 5.2-Codex",
+    contextWindow: 400000,
+    reasoning: { effort: "medium" }
+  },
+  {
+    id: "google/gemini-3-pro-preview",
+    name: "Gemini 3.0 Pro",
     provider: "Google",
-    description: "Google's advanced model with large context window",
-    contextWindow: 1000000
+    description: "Google's flagship frontier model for high-precision multimodal reasoning, 1M context",
+    contextWindow: 1048576
   },
   {
-    id: "meta-llama/llama-3.1-70b-instruct",
-    name: "Llama 3.1 70B",
-    provider: "Meta",
-    description: "Open-source model, good balance of quality and cost",
-    contextWindow: 128000
+    id: "google/gemini-3-flash-preview",
+    name: "Gemini 3.0 Flash",
+    provider: "Google",
+    description: "High-speed thinking model for agentic workflows and coding, 1M context",
+    contextWindow: 1048576
   }
 ]
 

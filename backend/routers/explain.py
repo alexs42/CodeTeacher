@@ -57,8 +57,8 @@ async def explain_line(request: LineExplainRequest):
             context_after=context_after,
         )
 
-        # Get explanation from Claude
-        service = OpenRouterService(request.api_key, request.model)
+        # Get explanation from AI model
+        service = OpenRouterService(request.api_key, request.model, request.reasoning_effort)
         explanation = await service.complete(prompt, LINE_EXPLAIN_SYSTEM)
 
         # Cache the result
@@ -113,7 +113,7 @@ Explain this code block:
 ```
 """
 
-        service = OpenRouterService(request.api_key, request.model)
+        service = OpenRouterService(request.api_key, request.model, request.reasoning_effort)
         explanation = await service.complete(prompt, LINE_EXPLAIN_SYSTEM)
 
         return {"explanation": explanation}
@@ -173,7 +173,7 @@ async def explain_architecture(request: ArchitectureRequest):
             key_files_content=key_files_content,
         )
 
-        service = OpenRouterService(request.api_key, request.model)
+        service = OpenRouterService(request.api_key, request.model, request.reasoning_effort)
         analysis = await service.complete(prompt, ARCHITECTURE_SYSTEM, max_tokens=8000)
 
         return {"analysis": analysis}
@@ -282,8 +282,9 @@ async def stream_line_explanation(websocket: WebSocket, request: dict):
     )
 
     # Stream response
-    model = request.get("model", "anthropic/claude-opus-4-5-20251101")
-    service = OpenRouterService(request["api_key"], model)
+    model = request.get("model", "anthropic/claude-opus-4.6")
+    reasoning_effort = request.get("reasoning_effort")
+    service = OpenRouterService(request["api_key"], model, reasoning_effort)
     full_response = ""
 
     async for chunk in service.stream_completion(prompt, LINE_EXPLAIN_SYSTEM):
@@ -347,8 +348,9 @@ Explain this code block with these sections:
 ```
 """
 
-    model = request.get("model", "anthropic/claude-opus-4-5-20251101")
-    service = OpenRouterService(request["api_key"], model)
+    model = request.get("model", "anthropic/claude-opus-4.6")
+    reasoning_effort = request.get("reasoning_effort")
+    service = OpenRouterService(request["api_key"], model, reasoning_effort)
 
     async for chunk in service.stream_completion(prompt, LINE_EXPLAIN_SYSTEM):
         await websocket.send_json({
@@ -408,8 +410,9 @@ async def stream_architecture_analysis(websocket: WebSocket, request: dict):
         key_files_content=key_files_content,
     )
 
-    model = request.get("model", "anthropic/claude-opus-4-5-20251101")
-    service = OpenRouterService(request["api_key"], model)
+    model = request.get("model", "anthropic/claude-opus-4.6")
+    reasoning_effort = request.get("reasoning_effort")
+    service = OpenRouterService(request["api_key"], model, reasoning_effort)
 
     async for chunk in service.stream_completion(prompt, ARCHITECTURE_SYSTEM, max_tokens=8000):
         await websocket.send_json({

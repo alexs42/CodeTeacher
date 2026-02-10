@@ -56,8 +56,12 @@ class LineExplainRequest(BaseModel):
     """Request to explain a specific line."""
     api_key: str = Field(..., description="OpenRouter API key")
     model: str = Field(
-        default="anthropic/claude-opus-4-5-20251101",
+        default="anthropic/claude-opus-4.6",
         description="OpenRouter model ID to use"
+    )
+    reasoning_effort: Optional[str] = Field(
+        default=None,
+        description="Reasoning effort level for thinking models (e.g., 'medium', 'high')"
     )
     repo_id: str
     file_path: str
@@ -69,8 +73,12 @@ class RangeExplainRequest(BaseModel):
     """Request to explain a range of lines."""
     api_key: str
     model: str = Field(
-        default="anthropic/claude-opus-4-5-20251101",
+        default="anthropic/claude-opus-4.6",
         description="OpenRouter model ID to use"
+    )
+    reasoning_effort: Optional[str] = Field(
+        default=None,
+        description="Reasoning effort level for thinking models (e.g., 'medium', 'high')"
     )
     repo_id: str
     file_path: str
@@ -82,8 +90,12 @@ class ArchitectureRequest(BaseModel):
     """Request for repository architecture analysis."""
     api_key: str
     model: str = Field(
-        default="anthropic/claude-opus-4-5-20251101",
+        default="anthropic/claude-opus-4.6",
         description="OpenRouter model ID to use"
+    )
+    reasoning_effort: Optional[str] = Field(
+        default=None,
+        description="Reasoning effort level for thinking models (e.g., 'medium', 'high')"
     )
     repo_id: str
     max_files: int = Field(default=50, ge=1, le=200)
@@ -122,8 +134,12 @@ class ChatRequest(BaseModel):
     """Request for chat with code context."""
     api_key: str
     model: str = Field(
-        default="anthropic/claude-opus-4-5-20251101",
+        default="anthropic/claude-opus-4.6",
         description="OpenRouter model ID to use"
+    )
+    reasoning_effort: Optional[str] = Field(
+        default=None,
+        description="Reasoning effort level for thinking models (e.g., 'medium', 'high')"
     )
     repo_id: str
     file_path: Optional[str] = None

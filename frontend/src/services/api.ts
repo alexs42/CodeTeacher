@@ -138,6 +138,7 @@ export interface LineExplainRequest {
   type: 'line'
   api_key: string
   model: string
+  reasoning_effort?: string
   repo_id: string
   file_path: string
   line_number: number
@@ -148,6 +149,7 @@ export interface RangeExplainRequest {
   type: 'range'
   api_key: string
   model: string
+  reasoning_effort?: string
   repo_id: string
   file_path: string
   start_line: number
@@ -158,12 +160,14 @@ export interface ArchitectureRequest {
   type: 'architecture'
   api_key: string
   model: string
+  reasoning_effort?: string
   repo_id: string
 }
 
 export interface ChatStreamRequest {
   api_key: string
   model: string
+  reasoning_effort?: string
   repo_id: string
   file_path?: string
   line_range?: [number, number]
