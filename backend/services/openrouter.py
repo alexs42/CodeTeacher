@@ -1,6 +1,7 @@
 """
-OpenRouter API service for Claude Opus 4.5 interactions.
+OpenRouter API service for frontier model interactions.
 Supports both streaming and non-streaming responses.
+Supports reasoning effort configuration for thinking models.
 """
 
 import json
@@ -9,26 +10,34 @@ import httpx
 
 # OpenRouter API configuration
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_MODEL = "anthropic/claude-opus-4-5-20251101"
+DEFAULT_MODEL = "anthropic/claude-opus-4.6"
+
+# Models that support the reasoning.effort parameter
+REASONING_MODELS = {
+    "openai/gpt-5.2",
+    "openai/gpt-5.3-codex",
+}
 
 
 class OpenRouterService:
     """
-    Service for interacting with Claude via OpenRouter API.
+    Service for interacting with AI models via OpenRouter API.
     Handles streaming responses for real-time UI updates.
-    Supports configurable model selection.
+    Supports configurable model selection and reasoning effort.
     """
 
-    def __init__(self, api_key: str, model: str = DEFAULT_MODEL):
+    def __init__(self, api_key: str, model: str = DEFAULT_MODEL, reasoning_effort: Optional[str] = None):
         """
         Initialize OpenRouter service.
 
         Args:
             api_key: OpenRouter API key
-            model: Model ID to use (e.g., "anthropic/claude-opus-4-5-20251101")
+            model: Model ID to use (e.g., "anthropic/claude-opus-4.6")
+            reasoning_effort: Optional reasoning effort level ("medium", "high", etc.)
         """
         self.api_key = api_key
         self.model = model
+        self.reasoning_effort = reasoning_effort
         self.headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
@@ -67,6 +76,10 @@ class OpenRouterService:
             "temperature": temperature,
             "stream": True,
         }
+
+        # Add reasoning effort for supported models
+        if self.reasoning_effort and self.model in REASONING_MODELS:
+            payload["reasoning"] = {"effort": self.reasoning_effort}
 
         async with httpx.AsyncClient(timeout=120.0) as client:
             async with client.stream(
@@ -125,6 +138,10 @@ class OpenRouterService:
             "temperature": temperature,
             "stream": False,
         }
+
+        # Add reasoning effort for supported models
+        if self.reasoning_effort and self.model in REASONING_MODELS:
+            payload["reasoning"] = {"effort": self.reasoning_effort}
 
         async with httpx.AsyncClient(timeout=120.0) as client:
             response = await client.post(

@@ -2,6 +2,7 @@ import { useRef, useCallback, useEffect } from 'react'
 import Editor, { OnMount } from '@monaco-editor/react'
 import { useCodeStore } from '../../store/codeStore'
 import { createExplanationStream, LineExplainRequest } from '../../services/api'
+import { getModelById } from '../../config/models'
 
 // Monaco language mapping
 const languageMap: Record<string, string> = {
@@ -114,10 +115,12 @@ export default function CodeEditor() {
       )
 
       ws.onopen = () => {
+        const modelConfig = getModelById(selectedModel)
         const request: LineExplainRequest = {
           type: 'line',
           api_key: apiKey,
           model: selectedModel,
+          reasoning_effort: modelConfig?.reasoning?.effort,
           repo_id: repoId,
           file_path: currentFile,
           line_number: lineNumber,

@@ -33,13 +33,14 @@ An educational code explanation tool powered by AI that helps developers learn a
 
 ### 🤖 AI Model Selection
 
-- **Multiple AI Models**: Choose from 6 pre-configured popular models
-  - **Claude Opus 4.5** (⭐ Recommended) - Most capable for complex code
-  - **Claude Sonnet 4.5** - Balanced performance and speed
-  - **Claude Haiku 4** - Fastest and most economical
-  - **GPT-4o** - OpenAI's latest multimodal model
-  - **Gemini Pro 1.5** - Google's advanced model with large context
-  - **Llama 3.1 70B** - Open-source, cost-effective option
+- **Frontier AI Models**: Choose from 5 pre-configured frontier models via [OpenRouter](https://openrouter.ai)
+  - **Claude Opus 4.6** (⭐ Recommended) - Anthropic's strongest model for coding, 1M context window
+  - **GPT-5.2 (Thinking Medium)** - OpenAI's frontier adaptive reasoning model, 400K context
+  - **GPT-5.3 Codex (Thinking Medium)** - OpenAI's most capable agentic coding model
+  - **Gemini 3.0 Pro** - Google's flagship multimodal reasoning model, 1M context
+  - **Gemini 3.0 Flash** - High-speed thinking model for agentic workflows, 1M context
+
+- **Reasoning Effort Support**: GPT-5.2 and GPT-5.3-Codex use OpenRouter's `reasoning.effort` parameter set to `medium` for balanced speed and depth
 
 - **Custom Model Support**: Add any model available on OpenRouter
   - Easy model addition through Settings
@@ -73,7 +74,8 @@ An educational code explanation tool powered by AI that helps developers learn a
 - React Markdown with Mermaid diagram support
 
 **API Integration:**
-- OpenRouter API (supports Claude, GPT, Gemini, Llama, and more)
+- OpenRouter API (supports Claude Opus 4.6, GPT-5.2, GPT-5.3 Codex, Gemini 3.0, and more)
+- Reasoning effort configuration for thinking models
 - Streaming via WebSockets
 - RESTful endpoints for repository management
 
@@ -99,11 +101,12 @@ An educational code explanation tool powered by AI that helps developers learn a
 │   API Gateway   │
 └────────┬────────┘
          │
-    ┌────┴────┐
-    │         │
-┌───▼──┐  ┌──▼───┐
-│Claude│  │ GPT  │  (and other models)
-└──────┘  └──────┘
+    ┌────┼────┐
+    │    │    │
+┌───▼──┐ ▼  ┌▼─────┐
+│Opus  │GPT │Gemini│  (and other models)
+│4.6   │5.x │3.0   │
+└──────┘└───┘└─────┘
 ```
 
 ## 🚀 Quick Start
@@ -149,9 +152,9 @@ When you first open CodeTeacher, you'll see a setup modal:
    - Get your key from [OpenRouter](https://openrouter.ai/keys)
    - Your key is stored locally in your browser
 
-2. **Select an AI Model** (optional, defaults to Claude Opus 4.5)
-   - Choose from pre-configured models
-   - Each model has different strengths and costs
+2. **Select an AI Model** (optional, defaults to Claude Opus 4.6)
+   - Choose from pre-configured frontier models
+   - Each model has different strengths, speeds, and costs
 
 3. **Enter GitHub Token** (optional, for private repos)
    - Only needed if you want to clone private GitHub repositories
@@ -247,16 +250,26 @@ Models are configured in `frontend/src/config/models.ts`:
 ```typescript
 export const DEFAULT_MODELS: ModelOption[] = [
   {
-    id: "anthropic/claude-opus-4-5-20251101",
-    name: "Claude Opus 4.5",
+    id: "anthropic/claude-opus-4.6",
+    name: "Claude Opus 4.6",
     provider: "Anthropic",
-    description: "Most capable model, best for complex code",
-    contextWindow: 200000,
+    description: "Anthropic's strongest model for coding, 1M context",
+    contextWindow: 1000000,
     recommended: true
+  },
+  {
+    id: "openai/gpt-5.2",
+    name: "GPT-5.2 (Thinking Medium)",
+    provider: "OpenAI",
+    description: "Frontier adaptive reasoning model",
+    contextWindow: 400000,
+    reasoning: { effort: "medium" }
   },
   // Add more models here
 ]
 ```
+
+Models with a `reasoning` config will automatically include the `reasoning.effort` parameter in OpenRouter API requests.
 
 ### Storage
 
@@ -367,9 +380,11 @@ To add new pre-configured models:
      provider: "Provider Name",
      description: "Brief description",
      contextWindow: 100000,
-     recommended: false  // Set to true for default
+     recommended: false,  // Set to true for default
+     reasoning: { effort: "medium" }  // Optional: for thinking models
    }
    ```
+3. For models that support reasoning, also add the model ID to `REASONING_MODELS` in `backend/services/openrouter.py`
 
 To find available model IDs, visit [OpenRouter Models](https://openrouter.ai/models)
 
@@ -415,7 +430,7 @@ python main.py
 ### Slow Explanations
 
 **Solutions:**
-1. Switch to a faster model (Claude Haiku 4)
+1. Switch to a faster model (Gemini 3.0 Flash)
 2. Check your internet connection
 3. OpenRouter may be experiencing high load
 4. Reduce context_lines in requests
@@ -497,9 +512,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 1. **Use caching**: Explanations are cached to avoid redundant API calls
 2. **Choose appropriate models**:
-   - Use Claude Opus for complex analysis
-   - Use Claude Haiku for quick explanations
-   - Use Llama for cost-effective bulk explanations
+   - Use Claude Opus 4.6 or GPT-5.3 Codex for complex analysis
+   - Use Gemini 3.0 Flash for quick, cost-effective explanations
+   - Use GPT-5.2 with medium reasoning for balanced depth and speed
 3. **Limit context**: Smaller context windows = faster responses
 4. **Close unused repositories**: Keep only one repo loaded at a time
 
