@@ -232,7 +232,7 @@ export default function ModelSettings() {
         <p className="font-medium text-ct-text mb-2">About Model Selection</p>
         <ul className="list-disc list-inside space-y-1">
           <li>Different models have different strengths and costs</li>
-          <li>Claude Opus 4.5 is recommended for complex code analysis</li>
+          <li>Claude Opus 4.6 is recommended for complex code analysis</li>
           <li>You can add any model available on OpenRouter</li>
           <li>Find model IDs at <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer" className="text-ct-primary hover:underline">openrouter.ai/models</a></li>
         </ul>

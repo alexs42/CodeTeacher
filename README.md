@@ -302,7 +302,14 @@ CodeTeacher/
 │   │   ├── repo_manager.py     # Repository management
 │   │   ├── code_parser.py      # Code analysis
 │   │   └── explanation_cache.py # Caching system
-│   └── tests/                  # Backend tests
+│   └── tests/                  # Backend tests (114 tests)
+│       ├── test_repos.py       # Repository API tests
+│       ├── test_files.py       # File operations tests
+│       ├── test_services.py    # Service unit tests
+│       ├── test_schemas.py     # Schema validation tests
+│       ├── test_openrouter_service.py  # OpenRouter + reasoning tests
+│       ├── test_explain_router.py      # Explain endpoint tests
+│       └── test_chat_router.py         # Chat endpoint tests
 │
 ├── frontend/
 │   ├── src/
@@ -314,36 +321,69 @@ CodeTeacher/
 │   │   │   ├── setup/          # Initial setup modal
 │   │   │   └── layout/         # Header, layout components
 │   │   ├── config/
-│   │   │   └── models.ts       # Model configuration
+│   │   │   ├── models.ts       # Model configuration
+│   │   │   └── models.test.ts  # Model config tests (21 tests)
 │   │   ├── services/
 │   │   │   └── api.ts          # API client
 │   │   ├── store/
 │   │   │   └── codeStore.ts    # Zustand state management
 │   │   └── styles/
 │   │       └── theme.css       # Theme variables
-│   └── tests/                  # Frontend tests
+│   └── vitest/test setup
+│
+├── e2e/                        # Playwright E2E tests
+│   ├── app.spec.ts             # UI integration tests
+│   └── api.spec.ts             # Backend API E2E tests
 │
 └── docs/                       # Documentation
 ```
 
 ### Running Tests
 
-**Backend tests:**
+**Backend tests (114 tests):**
 ```bash
 cd backend
-pytest
+pytest                     # Run all tests
+pytest -v                  # Verbose output
+pytest --cov=.             # With coverage
 ```
 
-**Frontend tests:**
+Test suites:
+- `test_repos.py` - Repository management API (9 tests)
+- `test_files.py` - File operations API (7 tests)
+- `test_services.py` - RepoManager, CodeParser, ExplanationCache (19 tests)
+- `test_schemas.py` - Pydantic schema validation & defaults (24 tests)
+- `test_openrouter_service.py` - OpenRouter service, reasoning effort, payload construction (16 tests)
+- `test_explain_router.py` - Explain endpoints (REST + WebSocket), caching, model passthrough (13 tests)
+- `test_chat_router.py` - Chat endpoints (REST + WebSocket), reasoning passthrough (9 tests)
+
+**Frontend unit tests (21 tests):**
 ```bash
 cd frontend
-npm test
+npm test                   # Run all tests
+npm run test:watch         # Watch mode
+npm run test:coverage      # With coverage
 ```
+
+Test suites:
+- `models.test.ts` - Model config, frontier model validation, reasoning config, utility functions
+
+**Playwright E2E tests:**
+```bash
+# From project root
+npx playwright install chromium   # First time only
+npx playwright test               # Run all E2E tests
+npx playwright test --ui          # Interactive UI mode
+```
+
+Test suites:
+- `app.spec.ts` - UI interactions: setup modal, model selection, settings, repo loading, dark mode
+- `api.spec.ts` - Backend API integration: health, repos, files, explain, chat validation
 
 **Type checking:**
 ```bash
 cd frontend
-npm run type-check
+npm run build              # TypeScript check + build
 ```
 
 ### Building for Production

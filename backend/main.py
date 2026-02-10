@@ -10,7 +10,7 @@ from routers import repos, files, explain, chat
 
 app = FastAPI(
     title="CodeTeacher API",
-    description="Educational code explanation API powered by Claude Opus 4.5",
+    description="Educational code explanation API powered by frontier AI models",
     version="1.0.0",
 )
 
