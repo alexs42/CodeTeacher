@@ -1,7 +1,7 @@
 import { useRef, useCallback, useEffect } from 'react'
 import Editor, { OnMount } from '@monaco-editor/react'
 import { useCodeStore } from '../../store/codeStore'
-import { createExplanationStream, LineExplainRequest } from '../../services/api'
+import { createExplanationStream, LineExplainRequest, RangeExplainRequest } from '../../services/api'
 import { getModelById } from '../../config/models'
 
 // Monaco language mapping
@@ -32,12 +32,17 @@ const languageMap: Record<string, string> = {
   plaintext: 'plaintext',
 }
 
+type ExplainTarget =
+  | { type: 'line'; line: number }
+  | { type: 'range'; start: number; end: number }
+
 export default function CodeEditor() {
   const {
     currentFile,
     fileContent,
     fileLanguage,
     selectedLine,
+    selectedRange,
     isDarkMode,
     repoId,
     apiKey,
@@ -50,11 +55,11 @@ export default function CodeEditor() {
   const editorRef = useRef<any>(null)
   const wsRef = useRef<WebSocket | null>(null)
   const decorationsRef = useRef<string[]>([])
-  const requestExplanationRef = useRef<(line: number) => void>(() => {})
+  const requestExplanationRef = useRef<(target: ExplainTarget) => void>(() => {})
 
-  // Request explanation for a line
+  // Request explanation for a line or range
   const requestExplanation = useCallback(
-    (lineNumber: number) => {
+    (target: ExplainTarget) => {
       if (!apiKey || !repoId || !currentFile || !fileContent) {
         return
       }
@@ -95,17 +100,31 @@ export default function CodeEditor() {
 
       ws.onopen = () => {
         const modelConfig = getModelById(selectedModel)
-        const request: LineExplainRequest = {
-          type: 'line',
-          api_key: apiKey,
-          model: selectedModel,
-          reasoning_effort: modelConfig?.reasoning?.effort,
-          repo_id: repoId,
-          file_path: currentFile,
-          line_number: lineNumber,
-          context_lines: 10,
+        if (target.type === 'line') {
+          const request: LineExplainRequest = {
+            type: 'line',
+            api_key: apiKey,
+            model: selectedModel,
+            reasoning_effort: modelConfig?.reasoning?.effort,
+            repo_id: repoId,
+            file_path: currentFile,
+            line_number: target.line,
+            context_lines: 10,
+          }
+          ws.send(JSON.stringify(request))
+        } else {
+          const request: RangeExplainRequest = {
+            type: 'range',
+            api_key: apiKey,
+            model: selectedModel,
+            reasoning_effort: modelConfig?.reasoning?.effort,
+            repo_id: repoId,
+            file_path: currentFile,
+            start_line: target.start,
+            end_line: target.end,
+          }
+          ws.send(JSON.stringify(request))
         }
-        ws.send(JSON.stringify(request))
       }
 
       wsRef.current = ws
@@ -121,25 +140,39 @@ export default function CodeEditor() {
   const handleEditorMount: OnMount = (editor) => {
     editorRef.current = editor
 
-    // Listen for cursor position changes
-    editor.onDidChangeCursorPosition((e) => {
-      const line = e.position.lineNumber
-      useCodeStore.getState().setSelectedLine(line)
-    })
+    // On mouseup, check if we have a multi-line selection or single click
+    const domNode = editor.getDomNode()
+    if (domNode) {
+      domNode.addEventListener('mouseup', () => {
+        const selection = editor.getSelection()
+        if (!selection) return
 
-    // Listen for clicks — use ref to always call the latest requestExplanation
-    editor.onMouseDown((e) => {
-      if (e.target.position) {
-        const line = e.target.position.lineNumber
-        useCodeStore.getState().setSelectedLine(line)
-        requestExplanationRef.current(line)
-      }
-    })
+        let startLine = selection.startLineNumber
+        let endLine = selection.endLineNumber
+
+        // If selection ends at column 1, the user didn't actually select that line
+        if (endLine > startLine && selection.endColumn === 1) {
+          endLine -= 1
+        }
+
+        if (endLine > startLine) {
+          // Multi-line selection
+          useCodeStore.getState().setSelectedRange({ start: startLine, end: endLine })
+          requestExplanationRef.current({ type: 'range', start: startLine, end: endLine })
+        } else {
+          // Single line click
+          const line = selection.startLineNumber
+          useCodeStore.getState().setSelectedLine(line)
+          requestExplanationRef.current({ type: 'line', line })
+        }
+
+      })
+    }
   }
 
-  // Update line highlighting when selected line changes
+  // Update line/range highlighting when selection changes
   useEffect(() => {
-    if (!editorRef.current || !selectedLine) return
+    if (!editorRef.current) return
 
     const editor = editorRef.current
     const model = editor.getModel()
@@ -148,25 +181,45 @@ export default function CodeEditor() {
     // Clear previous decorations
     decorationsRef.current = editor.deltaDecorations(decorationsRef.current, [])
 
-    // Add new decoration for selected line
-    const newDecorations = [
-      {
-        range: {
-          startLineNumber: selectedLine,
-          startColumn: 1,
-          endLineNumber: selectedLine,
-          endColumn: model.getLineMaxColumn(selectedLine),
+    if (selectedRange) {
+      // Highlight the full range
+      const newDecorations = []
+      for (let line = selectedRange.start; line <= selectedRange.end; line++) {
+        newDecorations.push({
+          range: {
+            startLineNumber: line,
+            startColumn: 1,
+            endLineNumber: line,
+            endColumn: model.getLineMaxColumn(line),
+          },
+          options: {
+            isWholeLine: true,
+            className: 'selected-line-highlight',
+            glyphMarginClassName: 'selected-line-glyph',
+          },
+        })
+      }
+      decorationsRef.current = editor.deltaDecorations([], newDecorations)
+    } else if (selectedLine) {
+      // Highlight single line
+      const newDecorations = [
+        {
+          range: {
+            startLineNumber: selectedLine,
+            startColumn: 1,
+            endLineNumber: selectedLine,
+            endColumn: model.getLineMaxColumn(selectedLine),
+          },
+          options: {
+            isWholeLine: true,
+            className: 'selected-line-highlight',
+            glyphMarginClassName: 'selected-line-glyph',
+          },
         },
-        options: {
-          isWholeLine: true,
-          className: 'selected-line-highlight',
-          glyphMarginClassName: 'selected-line-glyph',
-        },
-      },
-    ]
-
-    decorationsRef.current = editor.deltaDecorations([], newDecorations)
-  }, [selectedLine])
+      ]
+      decorationsRef.current = editor.deltaDecorations([], newDecorations)
+    }
+  }, [selectedLine, selectedRange])
 
   // Cleanup WebSocket on unmount
   useEffect(() => {
@@ -179,14 +232,21 @@ export default function CodeEditor() {
 
   const monacoLanguage = languageMap[fileLanguage || ''] || 'plaintext'
 
+  // Header label
+  const selectionLabel = selectedRange
+    ? `Lines ${selectedRange.start}-${selectedRange.end}`
+    : selectedLine
+      ? `Line ${selectedLine}`
+      : null
+
   return (
     <div className="h-full flex flex-col">
       {/* File header */}
       <div className="h-10 flex items-center px-4 bg-ct-surface border-b border-ct-border">
         <span className="text-sm text-ct-text-secondary truncate">{currentFile}</span>
-        {selectedLine && (
+        {selectionLabel && (
           <span className="ml-auto text-xs text-ct-text-secondary">
-            Line {selectedLine}
+            {selectionLabel}
           </span>
         )}
       </div>

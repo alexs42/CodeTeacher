@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import mermaid from 'mermaid'
+import { Allotment } from 'allotment'
 import { Loader2, Sparkles, ArrowUp, ArrowDown } from 'lucide-react'
 import { useCodeStore } from '../../store/codeStore'
 import ChatBox from '../chat/ChatBox'
@@ -52,6 +53,7 @@ function MermaidDiagram({ chart }: { chart: string }) {
 export default function ExplanationPanel() {
   const {
     selectedLine,
+    selectedRange,
     fileContent,
     currentFile,
     explanation,
@@ -61,11 +63,24 @@ export default function ExplanationPanel() {
 
   const contentRef = useRef<HTMLDivElement>(null)
 
-  // Get the selected line content
+  // Get the selected line(s) content
   const lines = fileContent?.split('\n') || []
-  const selectedLineContent = selectedLine ? lines[selectedLine - 1] : null
+  const isRange = !!selectedRange
+  const hasSelection = !!selectedLine || !!selectedRange
 
-  // Navigate to previous/next line
+  const selectedCodeContent = selectedRange
+    ? lines.slice(selectedRange.start - 1, selectedRange.end).join('\n')
+    : selectedLine
+      ? lines[selectedLine - 1] ?? null
+      : null
+
+  const headerLabel = selectedRange
+    ? `Lines ${selectedRange.start}-${selectedRange.end}`
+    : selectedLine
+      ? `Line ${selectedLine}`
+      : null
+
+  // Navigate to previous/next line (only in single-line mode)
   const goToPrevLine = () => {
     if (selectedLine && selectedLine > 1) {
       setSelectedLine(selectedLine - 1)
@@ -83,7 +98,7 @@ export default function ExplanationPanel() {
     if (contentRef.current) {
       contentRef.current.scrollTop = 0
     }
-  }, [selectedLine])
+  }, [selectedLine, selectedRange])
 
   // Custom markdown components
   const components = {
@@ -143,84 +158,93 @@ export default function ExplanationPanel() {
 
   return (
     <div className="h-full flex flex-col bg-ct-bg">
-      {/* Header with line navigation */}
-      {currentFile && selectedLine && (
+      {/* Header with line navigation — stays outside Allotment */}
+      {currentFile && hasSelection && (
         <div className="flex-shrink-0 px-4 py-3 bg-ct-surface border-b border-ct-border">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-ct-text-secondary uppercase tracking-wider">
-              Line {selectedLine}
+              {headerLabel}
             </span>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={goToPrevLine}
-                disabled={selectedLine <= 1}
-                className="p-1 hover:bg-ct-bg rounded disabled:opacity-30 disabled:cursor-not-allowed"
-                title="Previous line"
-              >
-                <ArrowUp className="w-4 h-4" />
-              </button>
-              <button
-                onClick={goToNextLine}
-                disabled={selectedLine >= lines.length}
-                className="p-1 hover:bg-ct-bg rounded disabled:opacity-30 disabled:cursor-not-allowed"
-                title="Next line"
-              >
-                <ArrowDown className="w-4 h-4" />
-              </button>
-            </div>
+            {/* Show prev/next only for single-line mode */}
+            {!isRange && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={goToPrevLine}
+                  disabled={!selectedLine || selectedLine <= 1}
+                  className="p-1 hover:bg-ct-bg rounded disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Previous line"
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={goToNextLine}
+                  disabled={!selectedLine || selectedLine >= lines.length}
+                  className="p-1 hover:bg-ct-bg rounded disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Next line"
+                >
+                  <ArrowDown className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Selected line display */}
-          <div className="bg-ct-bg rounded-lg p-3 border border-ct-border">
+          {/* Selected code display */}
+          <div className="bg-ct-bg rounded-lg p-3 border border-ct-border max-h-32 overflow-auto">
             <code className="text-base font-mono text-ct-primary whitespace-pre-wrap break-all">
-              {selectedLineContent?.trim() || '(empty line)'}
+              {selectedCodeContent?.trim() || '(empty line)'}
             </code>
           </div>
         </div>
       )}
 
-      {/* Explanation content */}
-      <div ref={contentRef} className="flex-1 overflow-auto p-4">
-        {!currentFile ? (
-          <div className="h-full flex items-center justify-center text-ct-text-secondary">
-            <div className="text-center space-y-3">
-              <Sparkles className="w-12 h-12 mx-auto text-ct-primary opacity-50" />
-              <p className="text-sm">Open a file and click on a line to see an explanation</p>
+      {/* Resizable explanation + chat split */}
+      <div className="flex-1 min-h-0">
+        <Allotment vertical>
+          <Allotment.Pane minSize={100} preferredSize="70%">
+            {/* Explanation content */}
+            <div ref={contentRef} className="h-full overflow-auto p-4">
+              {!currentFile ? (
+                <div className="h-full flex items-center justify-center text-ct-text-secondary">
+                  <div className="text-center space-y-3">
+                    <Sparkles className="w-12 h-12 mx-auto text-ct-primary opacity-50" />
+                    <p className="text-sm">Open a file and click on a line to see an explanation</p>
+                  </div>
+                </div>
+              ) : !hasSelection ? (
+                <div className="h-full flex items-center justify-center text-ct-text-secondary">
+                  <div className="text-center space-y-3">
+                    <Sparkles className="w-12 h-12 mx-auto text-ct-primary opacity-50" />
+                    <p className="text-sm">Click on any line in the editor to get an explanation</p>
+                  </div>
+                </div>
+              ) : isExplaining && !explanation ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 text-ct-primary animate-spin" />
+                </div>
+              ) : explanation ? (
+                <div className="markdown-content">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={components}
+                  >
+                    {explanation}
+                  </ReactMarkdown>
+                  {isExplaining && (
+                    <span className="inline-block w-2 h-4 bg-ct-primary animate-pulse ml-1" />
+                  )}
+                </div>
+              ) : (
+                <div className="text-ct-text-secondary text-sm">
+                  Waiting for explanation...
+                </div>
+              )}
             </div>
-          </div>
-        ) : !selectedLine ? (
-          <div className="h-full flex items-center justify-center text-ct-text-secondary">
-            <div className="text-center space-y-3">
-              <Sparkles className="w-12 h-12 mx-auto text-ct-primary opacity-50" />
-              <p className="text-sm">Click on any line in the editor to get an explanation</p>
-            </div>
-          </div>
-        ) : isExplaining && !explanation ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 text-ct-primary animate-spin" />
-          </div>
-        ) : explanation ? (
-          <div className="markdown-content">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={components}
-            >
-              {explanation}
-            </ReactMarkdown>
-            {isExplaining && (
-              <span className="inline-block w-2 h-4 bg-ct-primary animate-pulse ml-1" />
-            )}
-          </div>
-        ) : (
-          <div className="text-ct-text-secondary text-sm">
-            Waiting for explanation...
-          </div>
-        )}
-      </div>
+          </Allotment.Pane>
 
-      {/* Chat section */}
-      <div className="flex-shrink-0 border-t border-ct-border">
-        <ChatBox />
+          <Allotment.Pane minSize={48} preferredSize={200}>
+            <ChatBox />
+          </Allotment.Pane>
+        </Allotment>
       </div>
     </div>
   )

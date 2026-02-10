@@ -16,6 +16,11 @@ export interface ChatMessage {
   content: string
 }
 
+export interface SelectedRange {
+  start: number
+  end: number
+}
+
 export type { ModelOption }
 
 interface CodeStore {
@@ -49,7 +54,9 @@ interface CodeStore {
 
   // Line selection
   selectedLine: number | null
+  selectedRange: SelectedRange | null
   setSelectedLine: (line: number | null) => void
+  setSelectedRange: (range: SelectedRange | null) => void
 
   // Explanation state
   explanation: string | null
@@ -111,6 +118,7 @@ export const useCodeStore = create<CodeStore>()(
         currentFile: null,
         fileContent: null,
         selectedLine: null,
+        selectedRange: null,
         explanation: null,
       }),
       clearRepo: () => set({
@@ -120,6 +128,7 @@ export const useCodeStore = create<CodeStore>()(
         currentFile: null,
         fileContent: null,
         selectedLine: null,
+        selectedRange: null,
         explanation: null,
       }),
 
@@ -132,6 +141,7 @@ export const useCodeStore = create<CodeStore>()(
         fileContent: content,
         fileLanguage: language,
         selectedLine: null,
+        selectedRange: null,
         explanation: null,
       }),
       clearFile: () => set({
@@ -139,12 +149,18 @@ export const useCodeStore = create<CodeStore>()(
         fileContent: null,
         fileLanguage: null,
         selectedLine: null,
+        selectedRange: null,
         explanation: null,
       }),
 
       // Line selection
       selectedLine: null,
-      setSelectedLine: (line) => set({ selectedLine: line }),
+      selectedRange: null,
+      setSelectedLine: (line) => set({ selectedLine: line, selectedRange: null }),
+      setSelectedRange: (range) => set({
+        selectedRange: range,
+        selectedLine: range ? range.start : null,
+      }),
 
       // Explanation state
       explanation: null,
