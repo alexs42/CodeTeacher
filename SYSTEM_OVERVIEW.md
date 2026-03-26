@@ -17,9 +17,9 @@ graph TB
             Editor["Monaco Editor<br/>━━━━━━━━━━━━━━━━━━━━<br/>1  from fastapi import APIRouter<br/>2  from models.schemas import Line...<br/>3  <br/>42 async def explain_line(request): 👈 SELECTED<br/>43     try:<br/>44         file_data = await repo...<br/>━━━━━━━━━━━━━━━━━━━━"]
         end
 
-        subgraph RightPanel["Right Panel - AI Explanations & Chat"]
-            ExplainSection["📖 Line 42 Explanation<br/>━━━━━━━━━━━━━━━━━━━━<br/><br/>## Purpose<br/>Defines async function to explain code<br/><br/>## Token Breakdown<br/>| Token | Type | Meaning |<br/>|-------|------|---------|<br/>| async | keyword | Enables await |<br/>| def | keyword | Function definition |<br/>| explain_line | identifier | Function name |<br/><br/>## How It Fits<br/>API endpoint handler for /explain/line<br/><br/>## Diagram<br/>```mermaid<br/>graph LR<br/>  A[HTTP Request] --> B[explain_line]<br/>  B --> C[Get file]<br/>  C --> D[Call Claude]<br/>```"]
-            ChatSection["💬 Chat Interface<br/>━━━━━━━━━━━━━━━━━━━━<br/>You: What does this function return?<br/><br/>🤖 Assistant: The explain_line function<br/>returns a JSON response containing<br/>the explanation text and a cached flag...<br/>━━━━━━━━━━━━━━━━━━━━<br/>📝 Ask a question..."]
+        subgraph RightPanel["Right Panel - AI Explanations & Chat (Resizable Split)"]
+            ExplainSection["📖 Lines 42-45 Explanation (range mode)<br/>━━━━━━━━━━━━━━━━━━━━<br/><br/>## Overview<br/>Defines async endpoint for explaining code<br/><br/>## Step-by-Step Breakdown<br/>1. Read file content from repo<br/>2. Check explanation cache<br/>3. Extract context around line<br/>4. Send to Claude via OpenRouter<br/><br/>## Key Concepts<br/>- Async/await pattern<br/>- Dependency injection<br/>- Caching strategy<br/><br/>▲ Drag sash to resize ▼"]
+            ChatSection["💬 Chat Interface (resizable)<br/>━━━━━━━━━━━━━━━━━━━━<br/>[Analyze architecture] [Create diagram]<br/>[Explain with examples] [Find bugs]<br/><br/>You: What does this function return?<br/><br/>🤖 Assistant: The explain_line function<br/>returns a JSON response containing<br/>the explanation text and a cached flag...<br/>━━━━━━━━━━━━━━━━━━━━<br/>[Analyze architecture] [Create diagram]...<br/>📝 Ask a question..."]
         end
     end
 
@@ -39,7 +39,7 @@ sequenceDiagram
     actor User
     participant UI as Frontend UI
     participant API as FastAPI Backend
-    participant Claude as Claude Opus 4.5<br/>(via OpenRouter)
+    participant Claude as Claude Opus 4.6<br/>(via OpenRouter)
     participant Cache as Explanation Cache
 
     User->>UI: 1. Load Repository<br/>("./backend" or GitHub URL)
@@ -53,13 +53,13 @@ sequenceDiagram
     API-->>UI: File content + language
     UI->>UI: Display in Monaco Editor
 
-    User->>UI: 3. Click line 42
-    UI->>API: WebSocket: explain line 42
+    User->>UI: 3. Click line 42 (or drag lines 42-45)
+    UI->>API: WebSocket: explain line 42<br/>(or range 42-45)
     API->>Cache: Check cache for line 42
     Cache-->>API: Cache miss
 
-    API->>API: Extract context<br/>(10 lines before/after)
-    API->>Claude: Stream request:<br/>"Explain line 42 in explain.py"
+    API->>API: Extract context<br/>(10 lines before/after, or full range)
+    API->>Claude: Stream request:<br/>"Explain line 42 (or lines 42-45)"
 
     Note over Claude: Analyzing code...<br/>Generating explanation...
 
@@ -137,7 +137,7 @@ graph TB
         BuildPrompt["Build Analysis Prompt:<br/>File tree + Key file contents"]
     end
 
-    subgraph ClaudeAnalysis["Claude Opus 4.5 Analysis"]
+    subgraph ClaudeAnalysis["Claude Opus 4.6 Analysis"]
         Overview["Generate Overview:<br/>'FastAPI backend for code education'"]
         Components["Identify Components:<br/>- Routers (API endpoints)<br/>- Services (business logic)<br/>- Models (data schemas)"]
         DataFlow["Map Data Flow:<br/>Request → Router → Service → LLM"]
@@ -165,18 +165,23 @@ graph TB
 stateDiagram-v2
     [*] --> Idle: User viewing code
 
-    Idle --> ChatOpen: Click chat input
+    Idle --> ChatOpen: Click chat header or resize sash
 
+    ChatOpen --> QuickAction: Click quick action button
     ChatOpen --> Typing: User types question
     note right of Typing
         "What does the caching<br/>mechanism do here?"
     end note
+    note right of QuickAction
+        Quick actions:<br/>- Analyze architecture<br/>- Create diagram<br/>- Explain with examples<br/>- Find potential bugs<br/>- Summarize file
+    end note
 
+    QuickAction --> Sending: Auto-send predefined prompt
     Typing --> Sending: Press Enter
 
     Sending --> Streaming: WebSocket connection
     note right of Streaming
-        Context sent to Claude:<br/>- Current file: explain.py<br/>- Current line: 42<br/>- Question text<br/>- Chat history
+        Context sent to Claude:<br/>- Current file: explain.py<br/>- Selected range: lines 42-45<br/>  (or single line +-5)<br/>- Question text<br/>- Chat history
     end note
 
     Streaming --> Rendering: Chunks received
@@ -249,13 +254,16 @@ gantt
 
 This visualization shows CodeTeacher in operation with:
 
-1. **Split-panel interface** - Code on left, explanations on right
+1. **Split-panel interface** - Code on left, explanations on right (resizable)
 2. **Interactive file tree** - Click any file to view
 3. **Line-by-line explanations** - Click any line for AI explanation
-4. **Real-time streaming** - See explanations appear progressively
-5. **Context-aware chat** - Ask follow-up questions
-6. **Visual diagrams** - Mermaid charts for complex concepts
-7. **Architecture analysis** - High-level project understanding
-8. **Dark/Light themes** - User preference support
+4. **Multi-line range explanations** - Click and drag to explain code blocks
+5. **Real-time streaming** - See explanations appear progressively
+6. **Resizable chat panel** - Drag sash to expand chat up to ~2/3 of right panel
+7. **Quick action buttons** - One-click prompts for architecture, diagrams, examples, bugs, summaries
+8. **Context-aware chat** - Ask follow-up questions with line/range context
+9. **Visual diagrams** - Mermaid charts for complex concepts
+10. **Architecture analysis** - High-level project understanding
+11. **Dark/Light themes** - User preference support
 
 The system provides an educational experience that makes code comprehension accessible through AI-powered explanations optimized for learning.

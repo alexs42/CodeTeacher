@@ -15,6 +15,11 @@ An educational code explanation tool powered by AI that helps developers learn a
   - Related concepts to explore
   - Interactive Mermaid diagrams when helpful
 
+- **Multi-Line Range Explanation**: Click and drag to select multiple lines for a combined explanation
+  - Automatic detection of single-click vs. drag selection
+  - Range-aware explanation with overview, step-by-step breakdown, and key concepts
+  - Blue highlight across all selected lines in the editor
+
 - **Repository Analysis**: Load local repositories or clone from GitHub
   - Automatic language detection
   - File tree visualization
@@ -27,9 +32,11 @@ An educational code explanation tool powered by AI that helps developers learn a
   - Data flow visualization
 
 - **Interactive Code Chat**: Ask questions about the code you're viewing
-  - Context-aware conversations
+  - Context-aware conversations with selected line or range context
   - Code reference linking
   - Markdown-formatted responses with syntax highlighting
+  - **Resizable chat panel**: Drag the sash between explanation and chat to resize
+  - **Quick action buttons**: One-click prompts for common tasks (architecture analysis, diagrams, bug finding, examples, file summary)
 
 ### 🤖 AI Model Selection
 
@@ -52,6 +59,7 @@ An educational code explanation tool powered by AI that helps developers learn a
 - **Explanation Caching**: Avoid redundant API calls with intelligent caching
 - **Streaming Responses**: Real-time response streaming for immediate feedback
 - **Syntax Highlighting**: Monaco Editor with support for 20+ languages
+- **Resizable Panels**: Allotment-based split panes — both the left/right editor-explanation split and the explanation/chat vertical split are drag-resizable
 - **Dark/Light Mode**: Comfortable reading in any environment
 - **Persistent Sessions**: Your settings and preferences are saved
 
@@ -183,25 +191,29 @@ When you first open CodeTeacher, you'll see a setup modal:
 
 ### Getting Code Explanations
 
+**Single line:**
 1. **Select a file** from the file tree on the left
 2. **Click any line** in the code editor
-3. **View the explanation** in the right panel
-4. Explanations include:
-   - Purpose of the line
-   - Token breakdown
-   - Parameter details
-   - Contextual information
-   - Related concepts
-   - Visual diagrams (when helpful)
+3. **View the explanation** in the right panel with purpose, token breakdown, parameters, context, and diagrams
+
+**Multiple lines (range):**
+1. **Click and drag** across multiple lines in the editor
+2. The header updates to show "Lines X-Y" and highlights the entire range
+3. The explanation panel shows the selected code block with overview, step-by-step breakdown, and key concepts
+4. Use the prev/next buttons to navigate single lines (hidden in range mode)
 
 ### Using the Chat Feature
 
-1. **Expand the chat panel** at the bottom of the explanation pane
-2. **Ask questions** about the code you're viewing
-   - "What does this function do?"
-   - "How can I optimize this code?"
-   - "What are potential bugs here?"
-3. **Get contextual answers** based on your current file and line
+1. **Expand the chat panel** by clicking the "Chat" header at the bottom of the explanation pane
+2. **Resize the chat** by dragging the horizontal sash between the explanation and chat areas
+3. **Use quick action buttons** for common tasks:
+   - "Analyze architecture" — full codebase structure analysis (needs repo loaded)
+   - "Create diagram" — generate a Mermaid diagram of the current file
+   - "Explain with examples" — get concrete usage examples
+   - "Find potential bugs" — code review for issues
+   - "Summarize file" — concise file overview
+4. **Ask custom questions** about the code you're viewing
+5. **Get contextual answers** — chat automatically includes the selected line or range as context
 
 ### Changing AI Models
 
@@ -537,7 +549,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🗺️ Roadmap
 
-- [ ] Multi-file code explanations
+- [x] Multi-line range explanations (click-drag to select and explain code blocks)
+- [x] Resizable chat panel (drag sash to expand chat up to ~2/3 of the right panel)
+- [x] Quick action buttons (architecture, diagrams, examples, bug finding, summaries)
 - [ ] Code diff explanations
 - [ ] Explanation history and bookmarks
 - [ ] Export explanations to Markdown
@@ -578,4 +592,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Made with ❤️ by developers, for developers**
 
-*CodeTeacher - Learn code, one line at a time.*
+*CodeTeacher - Learn code, one line (or many) at a time.*

@@ -6,6 +6,20 @@ import { useCodeStore, ChatMessage } from '../../store/codeStore'
 import { createChatStream, ChatStreamRequest } from '../../services/api'
 import { getModelById } from '../../config/models'
 
+interface QuickAction {
+  label: string
+  message: string
+  requiresFile: boolean
+}
+
+const QUICK_ACTIONS: QuickAction[] = [
+  { label: 'Analyze architecture', message: 'Analyze the overall architecture of this codebase. Identify the main components, patterns, and how they interact.', requiresFile: false },
+  { label: 'Create diagram', message: 'Create a mermaid diagram showing the structure and relationships in this file.', requiresFile: true },
+  { label: 'Explain with examples', message: 'Explain this code with concrete examples of how it works and when it would be called.', requiresFile: true },
+  { label: 'Find potential bugs', message: 'Review this code for potential bugs, edge cases, or issues that could cause problems.', requiresFile: true },
+  { label: 'Summarize file', message: 'Provide a concise summary of what this file does, its key exports, and its role in the project.', requiresFile: true },
+]
+
 export default function ChatBox() {
   const {
     apiKey,
@@ -13,6 +27,7 @@ export default function ChatBox() {
     repoId,
     currentFile,
     selectedLine,
+    selectedRange,
     chatMessages,
     addChatMessage,
     clearChat,
@@ -33,16 +48,17 @@ export default function ChatBox() {
     }
   }, [chatMessages, streamingResponse, isExpanded])
 
-  const handleSend = () => {
-    if (!input.trim() || !apiKey || !repoId || isLoading) return
+  const handleSend = (overrideMessage?: string) => {
+    const messageText = overrideMessage || input.trim()
+    if (!messageText || !apiKey || !repoId || isLoading) return
 
     const userMessage: ChatMessage = {
       role: 'user',
-      content: input.trim(),
+      content: messageText,
     }
 
     addChatMessage(userMessage)
-    setInput('')
+    if (!overrideMessage) setInput('')
     setIsLoading(true)
     setStreamingResponse('')
     setIsExpanded(true)
@@ -96,13 +112,22 @@ export default function ChatBox() {
 
     ws.onopen = () => {
       const modelConfig = getModelById(selectedModel)
+
+      // Use selectedRange for line_range if available, otherwise fall back to +-5 around selectedLine
+      let lineRange: [number, number] | undefined
+      if (selectedRange) {
+        lineRange = [selectedRange.start, selectedRange.end]
+      } else if (selectedLine) {
+        lineRange = [Math.max(1, selectedLine - 5), selectedLine + 5]
+      }
+
       const request: ChatStreamRequest = {
         api_key: apiKey,
         model: selectedModel,
         reasoning_effort: modelConfig?.reasoning?.effort,
         repo_id: repoId,
         file_path: currentFile || undefined,
-        line_range: selectedLine ? [Math.max(1, selectedLine - 5), selectedLine + 5] : undefined,
+        line_range: lineRange,
         message: userMessage.content,
         history: chatMessages.slice(-10),
       }
@@ -130,11 +155,20 @@ export default function ChatBox() {
 
   const hasMessages = chatMessages.length > 0 || streamingResponse
 
+  // Filter quick actions by context
+  const availableActions = QUICK_ACTIONS.filter((action) => {
+    if (!repoId) return false
+    if (action.requiresFile && !currentFile) return false
+    return true
+  })
+
+  const canUseActions = !!apiKey && !isLoading
+
   return (
-    <div className={`bg-ct-surface transition-all duration-200 ${isExpanded ? 'h-80' : 'h-auto'}`}>
+    <div className={`h-full flex flex-col bg-ct-surface ${!isExpanded ? 'overflow-hidden' : ''}`}>
       {/* Toggle header */}
       <div
-        className="flex items-center justify-between px-4 py-2 cursor-pointer hover:bg-ct-bg/50"
+        className="flex-shrink-0 flex items-center justify-between px-4 py-2 cursor-pointer hover:bg-ct-bg/50 border-t border-ct-border"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center gap-2">
@@ -169,10 +203,25 @@ export default function ChatBox() {
       {isExpanded && (
         <>
           {/* Messages */}
-          <div className="h-48 overflow-y-auto px-4 py-2 space-y-3 bg-ct-bg/50">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-3 bg-ct-bg/50">
             {!hasMessages ? (
-              <div className="h-full flex items-center justify-center text-ct-text-secondary text-sm">
-                Ask questions about the code you're viewing
+              <div className="h-full flex flex-col items-center justify-center text-ct-text-secondary text-sm gap-4">
+                <p>Ask questions about the code you're viewing</p>
+                {/* Quick action pills in empty state */}
+                {availableActions.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2 max-w-xs">
+                    {availableActions.map((action) => (
+                      <button
+                        key={action.label}
+                        onClick={() => canUseActions && handleSend(action.message)}
+                        disabled={!canUseActions}
+                        className="px-3 py-1.5 text-xs bg-ct-surface border border-ct-border rounded-full hover:border-ct-primary hover:text-ct-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {action.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <>
@@ -220,8 +269,26 @@ export default function ChatBox() {
             )}
           </div>
 
+          {/* Quick actions row (when messages exist) */}
+          {hasMessages && availableActions.length > 0 && (
+            <div className="flex-shrink-0 px-3 py-1.5 border-t border-ct-border overflow-x-auto">
+              <div className="flex gap-1.5">
+                {availableActions.map((action) => (
+                  <button
+                    key={action.label}
+                    onClick={() => canUseActions && handleSend(action.message)}
+                    disabled={!canUseActions}
+                    className="flex-shrink-0 px-2.5 py-1 text-xs bg-ct-bg border border-ct-border rounded-full hover:border-ct-primary hover:text-ct-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    {action.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Input */}
-          <div className="p-3 border-t border-ct-border">
+          <div className="flex-shrink-0 p-3 border-t border-ct-border">
             <div className="flex items-center gap-2">
               <input
                 type="text"
@@ -233,7 +300,7 @@ export default function ChatBox() {
                 className="flex-1 px-3 py-2 bg-ct-bg border border-ct-border rounded-lg text-sm focus:outline-none focus:border-ct-primary disabled:opacity-50"
               />
               <button
-                onClick={handleSend}
+                onClick={() => handleSend()}
                 disabled={!input.trim() || !apiKey || isLoading}
                 className="p-2 bg-ct-primary text-white rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
