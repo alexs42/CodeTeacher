@@ -33,10 +33,6 @@ export default function ChatBox() {
     addChatMessage,
     clearChat,
     setActiveView,
-    setIsAnalyzingArchitecture,
-    setArchitectureAnalysis,
-    setHasArchitectureContext,
-    setArchitecturePhase,
   } = useCodeStore()
 
   const [input, setInput] = useState('')

@@ -3,7 +3,8 @@
  */
 
 const API_BASE = '/api'
-const WS_BASE = `ws://${window.location.hostname}:8000/api`
+const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+const WS_BASE = `${WS_PROTOCOL}//${window.location.host}/api`
 
 // Types
 export interface FileNode {
@@ -85,7 +86,7 @@ export async function getFileContent(
 }
 
 // WebSocket for streaming explanations
-export type StreamMessageType = 'start' | 'chunk' | 'end' | 'error'
+export type StreamMessageType = 'start' | 'chunk' | 'end' | 'error' | 'phase'
 
 export interface StreamMessage {
   type: StreamMessageType
