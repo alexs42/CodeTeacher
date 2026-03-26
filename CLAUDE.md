@@ -8,7 +8,7 @@ CodeTeacher is an educational code explanation tool powered by AI (Claude via Op
 
 **Stack:** FastAPI (Python 3.11+) backend + React 18 TypeScript frontend with Vite, Monaco Editor, Zustand state management, and Tailwind CSS.
 
-**Deployment:** Cross-platform — native .bat scripts for Windows, .sh scripts for Linux/macOS. See `DEPLOYMENT_GUIDE.md` for beginner-friendly Windows setup.
+**Deployment:** Cross-platform — native .bat scripts for Windows, .sh scripts for Linux/macOS. PyInstaller single-exe build available (`build.bat`). See `DEPLOYMENT_GUIDE.md` for beginner-friendly Windows setup.
 
 ## Development Commands
 
@@ -50,11 +50,20 @@ start-frontend.bat   # Installs npm deps, starts Vite
 verify-project.bat   # Full project verification
 ```
 
+### Building Standalone Executable
+
+```cmd
+build.bat            # Builds dist/CodeTeacher/CodeTeacher.exe
+```
+
+Uses PyInstaller `--onedir` mode. Output is `dist/CodeTeacher/` — zip and distribute. Users unzip, double-click `CodeTeacher.exe`, browser opens automatically. No Python or Node.js required on the target machine.
+
 ## Architecture
 
 ```
 Frontend (React/TypeScript)              Backend (FastAPI/Python)
-├── App.tsx (root, split panes)          ├── main.py (entry, CORS, routers)
+├── App.tsx (root, split panes)          ├── main.py (entry, CORS, static serving)
+│                                         ├── run_app.py (PyInstaller entry point)
 ├── components/                           ├── routers/
 │   ├── code/CodeEditor.tsx              │   ├── repos.py   POST /api/repos/load
 │   ├── explanation/ExplanationPanel.tsx  │   ├── files.py   GET /api/files/content
@@ -86,7 +95,9 @@ Frontend (React/TypeScript)              Backend (FastAPI/Python)
   - Phase 4: Synthesis (1 LLM call, streamed) — produces markdown overview + condensed context block
   - Context block stored in `architecture_store` (in-memory, keyed by repo_id), auto-injected into subsequent line/range explanation prompts
 - **Resizable panels:** Allotment splits — horizontal in `App.tsx` (editor | explanation), vertical in `ExplanationPanel.tsx` (explanation | chat)
+- **Production mode:** `IS_PRODUCTION = getattr(sys, 'frozen', False)` — when running as PyInstaller bundle, FastAPI serves frontend static files from `frontend_dist/`, CORS is disabled (same-origin), and a catch-all SPA route serves `index.html`
 - **Vite proxy:** `/api` routes proxied to `:8000` in development
+- **WebSocket URL:** `api.ts` derives WebSocket URL from `window.location.host` (works for both dev proxy and production same-origin)
 - **AI integration:** All requests require OpenRouter API key stored client-side
 - **Models:** Claude Opus 4.6 (default), GPT-5.4 (reasoning), Gemini 3.1 Pro (reasoning), Gemini 3.0 Flash. Config in `frontend/src/config/models.ts`, reasoning models set in `backend/services/openrouter.py` `REASONING_MODELS`
 - **Caching:** In-memory LRU cache for explanations with TTL support
@@ -131,3 +142,5 @@ npx playwright test
 - Frontend runs on port 5173 (Vite dev server)
 - No `.env` required for basic operation; OpenRouter API key entered in UI
 - Cross-platform: all Python code uses `pathlib.Path`, all Git operations use GitPython library (no shell commands)
+- **PyInstaller build:** `codeteacher.spec` defines the `--onedir` bundle. Entry point is `backend/run_app.py`. Build script is `build.bat`. Output goes to `dist/CodeTeacher/`. Build uses a separate `build_venv/` to avoid polluting dev venv.
+- **Standalone exe:** `run_app.py` finds a free port (preferred 8765), opens browser, starts uvicorn with `from main import app`. Binds to `127.0.0.1` only (no firewall popup). `sys._MEIPASS` used for resolving bundled data paths.

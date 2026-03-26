@@ -118,18 +118,21 @@ An educational code explanation tool powered by AI that helps developers learn a
 
 ## 🚀 Quick Start
 
-### Prerequisites
+### Option A: Standalone Executable (Windows, no setup)
 
-- **Python 3.11+**
-- **Node.js 18+** and npm
-- **OpenRouter API Key** ([Get one here](https://openrouter.ai/keys))
-- **Git** (optional, for cloning repositories)
+1. Download the latest `CodeTeacher.zip` from [Releases](https://github.com/alexs42/CodeTeacher/releases)
+2. Extract and double-click `CodeTeacher.exe`
+3. Browser opens automatically — paste your [OpenRouter API key](https://openrouter.ai/keys) and go
 
-### Installation & Running
+No Python or Node.js required.
+
+### Option B: From Source (all platforms)
+
+**Prerequisites:** Python 3.11+, Node.js 18+, [OpenRouter API Key](https://openrouter.ai/keys)
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/yourusername/CodeTeacher.git
+   git clone https://github.com/alexs42/CodeTeacher.git
    cd CodeTeacher
    ```
 
@@ -310,8 +313,11 @@ CodeTeacher/
 ├── start-backend.sh / .bat     # Start backend only
 ├── start-frontend.sh / .bat    # Start frontend only
 ├── verify-project.sh / .bat    # Project verification
+├── build.bat                   # Build standalone exe (PyInstaller)
+├── codeteacher.spec            # PyInstaller configuration
 ├── backend/
 │   ├── main.py                 # FastAPI application entry point
+│   ├── run_app.py              # Standalone exe entry point
 │   ├── models/
 │   │   └── schemas.py          # Pydantic models
 │   ├── routers/
@@ -410,18 +416,18 @@ npm run build              # TypeScript check + build
 
 ### Building for Production
 
-**Frontend:**
+**Frontend only:**
 ```bash
 cd frontend
 npm run build
 ```
 Output will be in `frontend/dist/`
 
-**Backend:**
-```bash
-cd backend
-# Backend runs directly with Python, no build step needed
+**Standalone executable (Windows):**
+```cmd
+build.bat
 ```
+Builds frontend, bundles backend + frontend into a PyInstaller `--onedir` package. Output: `dist/CodeTeacher/CodeTeacher.exe` (~80 MB). Zip the `dist/CodeTeacher/` folder to distribute — no Python or Node.js required on the target machine.
 
 ### API Documentation
 
@@ -579,6 +585,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - [x] Multi-line range explanations (click-drag to select and explain code blocks)
 - [x] Resizable chat panel (drag sash to expand chat up to ~2/3 of the right panel)
 - [x] Quick action buttons (architecture, diagrams, examples, bug finding, summaries)
+- [x] Standalone Windows exe (PyInstaller build, no Python/Node required)
 - [ ] Code diff explanations
 - [ ] Explanation history and bookmarks
 - [ ] Export explanations to Markdown

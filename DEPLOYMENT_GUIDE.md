@@ -4,9 +4,60 @@ CodeTeacher is an AI-powered tool that explains code to you line by line. You po
 
 This guide walks you through every step from a fresh Windows machine to a running app.
 
+There are **two ways** to run CodeTeacher:
+
+| Method | Best for | Requirements |
+|--------|----------|-------------|
+| **Option A: Standalone exe** | End users, no setup | Just unzip and run |
+| **Option B: From source** | Developers, contributors | Python + Node.js |
+
 ---
 
-## Step 1: Install Python
+## Option A: Standalone Executable (Easiest)
+
+If someone has given you a `CodeTeacher.zip` file (or you downloaded a release), this is all you need:
+
+### Step 1: Unzip
+
+1. Right-click the `.zip` file and click **"Extract All"**
+2. Choose a location (e.g., your Desktop or `C:\CodeTeacher`)
+3. Open the extracted folder — you should see `CodeTeacher.exe`
+
+### Step 2: Get an OpenRouter API Key
+
+CodeTeacher uses AI models (Claude, GPT, Gemini) through a service called OpenRouter. You need a free account and a small amount of credit.
+
+1. Go to **https://openrouter.ai/**
+2. Click **"Sign Up"** and create an account (Google sign-in works)
+3. Go to **https://openrouter.ai/keys**
+4. Click **"Create Key"**
+5. **Copy the key** — it looks like `sk-or-v1-abc123...` (you'll paste it into CodeTeacher later)
+6. Go to **https://openrouter.ai/credits** and add a small amount ($5 is plenty to start)
+
+> **Cost:** Each code explanation costs roughly $0.01-0.05. Architecture analysis costs about $0.10-0.20. $5 gives you hundreds of explanations.
+
+### Step 3: Run
+
+1. **Double-click `CodeTeacher.exe`**
+2. A console window appears with the server status
+3. Your browser opens automatically to CodeTeacher
+4. Paste your OpenRouter API key, choose a model, and click **"Get Started"**
+
+That's it! Skip ahead to **[Step 7: Load a Project](#step-7-load-a-project)** below.
+
+> **Note:** The first time you run it, Windows SmartScreen may show "Windows protected your PC". Click **"More info"** then **"Run anyway"**. This is normal for unsigned applications.
+
+### Stopping
+
+- Close the console window, or press **Ctrl+C** in it
+
+---
+
+## Option B: From Source (Developer Setup)
+
+This method requires installing Python and Node.js. Use this if you want to modify CodeTeacher or contribute to development.
+
+### Step 1: Install Python
 
 CodeTeacher's backend runs on Python. If you don't already have it:
 
@@ -219,6 +270,9 @@ There are also **quick action buttons** for common tasks:
 
 ## Stopping CodeTeacher
 
+**If using the standalone exe:** Close the console window, or press **Ctrl+C**.
+
+**If running from source:**
 - Press **Ctrl+C** in the frontend window
 - Close the minimized "CodeTeacher Backend" window
 - Or just close both Command Prompt windows
@@ -227,17 +281,35 @@ There are also **quick action buttons** for common tasks:
 
 ## Updating CodeTeacher
 
-If you downloaded as ZIP:
+**If using the standalone exe:**
+1. Download the new `CodeTeacher.zip`
+2. Extract it to the same location (overwrite old files)
+3. Double-click `CodeTeacher.exe`
+
+**If you downloaded the source as ZIP:**
 1. Download the new ZIP from GitHub
 2. Extract it to the same location (overwrite old files)
 3. Double-click `start.bat`
 
-If you used Git:
+**If you used Git:**
 ```
 cd C:\CodeTeacher
 git pull
 start.bat
 ```
+
+## Building the Standalone Executable (for developers)
+
+If you want to build the `.exe` yourself from source:
+
+1. Make sure Python and Node.js are installed (Steps 1-2 above)
+2. Open Command Prompt in the CodeTeacher folder
+3. Run:
+   ```
+   build.bat
+   ```
+4. Wait for the build to complete (takes a few minutes)
+5. The output is in `dist\CodeTeacher\` — zip this folder to distribute
 
 ---
 
