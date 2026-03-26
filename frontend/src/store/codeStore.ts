@@ -188,7 +188,7 @@ export const useCodeStore = create<CodeStore>()(
     }),
     {
       name: 'codeteacher-storage',
-      version: 1,
+      version: 2,
       partialize: (state) => ({
         apiKey: state.apiKey,
         githubToken: state.githubToken,
@@ -198,8 +198,8 @@ export const useCodeStore = create<CodeStore>()(
         showSetupModal: state.showSetupModal,
       }),
       migrate: (persisted: any, version: number) => {
-        if (version === 0) {
-          // v0 → v1: model IDs changed (e.g. claude-opus-4-5 → claude-opus-4.6)
+        if (version < 2) {
+          // v0/v1 → v2: model IDs changed (gpt-5.2/5.3-codex → gpt-5.4, gemini-3-pro → gemini-3.1-pro)
           // Reset to default if stored model no longer exists
           const knownIds = DEFAULT_MODELS.map(m => m.id)
           if (persisted.selectedModel && !knownIds.includes(persisted.selectedModel)) {

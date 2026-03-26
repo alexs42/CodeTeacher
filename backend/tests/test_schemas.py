@@ -101,12 +101,12 @@ class TestExplanationSchemas:
         """LineExplainRequest accepts custom model."""
         req = LineExplainRequest(
             api_key="test-key",
-            model="openai/gpt-5.2",
+            model="openai/gpt-5.4",
             repo_id="repo1",
             file_path="test.py",
             line_number=1,
         )
-        assert req.model == "openai/gpt-5.2"
+        assert req.model == "openai/gpt-5.4"
 
     def test_line_explain_request_line_number_ge_1(self):
         """LineExplainRequest should reject line_number < 1."""

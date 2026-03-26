@@ -31,9 +31,9 @@ class TestOpenRouterServiceConfig:
         assert DEFAULT_MODEL == "anthropic/claude-opus-4.6"
 
     def test_reasoning_models_set(self):
-        """REASONING_MODELS should contain GPT-5.2 and GPT-5.3-codex."""
-        assert "openai/gpt-5.2" in REASONING_MODELS
-        assert "openai/gpt-5.3-codex" in REASONING_MODELS
+        """REASONING_MODELS should contain GPT-5.4 and Gemini 3.1 Pro."""
+        assert "openai/gpt-5.4" in REASONING_MODELS
+        assert "google/gemini-3.1-pro-preview" in REASONING_MODELS
         assert len(REASONING_MODELS) == 2
 
     def test_init_with_defaults(self):
@@ -45,12 +45,12 @@ class TestOpenRouterServiceConfig:
 
     def test_init_with_custom_model(self):
         """Service accepts custom model."""
-        service = OpenRouterService("test-key", model="openai/gpt-5.2")
-        assert service.model == "openai/gpt-5.2"
+        service = OpenRouterService("test-key", model="openai/gpt-5.4")
+        assert service.model == "openai/gpt-5.4"
 
     def test_init_with_reasoning_effort(self):
         """Service stores reasoning effort."""
-        service = OpenRouterService("test-key", model="openai/gpt-5.2", reasoning_effort="medium")
+        service = OpenRouterService("test-key", model="openai/gpt-5.4", reasoning_effort="medium")
         assert service.reasoning_effort == "medium"
 
     def test_headers_include_auth(self):
@@ -95,9 +95,9 @@ class TestOpenRouterPayloadConstruction:
             assert payload["model"] == "anthropic/claude-opus-4.6"
 
     @pytest.mark.asyncio
-    async def test_complete_payload_with_reasoning_for_gpt52(self):
-        """complete() should include reasoning for GPT-5.2 when effort is set."""
-        service = OpenRouterService("test-key", model="openai/gpt-5.2", reasoning_effort="medium")
+    async def test_complete_payload_with_reasoning_for_gpt54(self):
+        """complete() should include reasoning for GPT-5.4 when effort is set."""
+        service = OpenRouterService("test-key", model="openai/gpt-5.4", reasoning_effort="medium")
 
         mock_response = MagicMock()
         mock_response.status_code = 200
@@ -146,7 +146,7 @@ class TestOpenRouterPayloadConstruction:
     @pytest.mark.asyncio
     async def test_complete_payload_no_reasoning_when_effort_is_none(self):
         """complete() should NOT add reasoning when effort is None (even for reasoning models)."""
-        service = OpenRouterService("test-key", model="openai/gpt-5.2", reasoning_effort=None)
+        service = OpenRouterService("test-key", model="openai/gpt-5.4", reasoning_effort=None)
 
         mock_response = MagicMock()
         mock_response.status_code = 200

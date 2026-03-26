@@ -74,14 +74,14 @@ class TestExplainLineEndpoint:
 
         response = client.post("/api/explain/line", json={
             "api_key": "test-key",
-            "model": "openai/gpt-5.2",
+            "model": "openai/gpt-5.4",
             "reasoning_effort": "medium",
             "repo_id": repo_id,
             "file_path": "main.py",
             "line_number": 3,
         })
         assert response.status_code == 200
-        mock_service_cls.assert_called_once_with("test-key", "openai/gpt-5.2", "medium")
+        mock_service_cls.assert_called_once_with("test-key", "openai/gpt-5.4", "medium")
 
     @patch("routers.explain.OpenRouterService")
     def test_explain_line_default_model(self, mock_service_cls, client: TestClient, temp_repo: str):
@@ -179,7 +179,7 @@ class TestExplainRangeEndpoint:
 
         response = client.post("/api/explain/range", json={
             "api_key": "test-key",
-            "model": "openai/gpt-5.3-codex",
+            "model": "openai/gpt-5.4",
             "reasoning_effort": "high",
             "repo_id": repo_id,
             "file_path": "main.py",
@@ -187,7 +187,7 @@ class TestExplainRangeEndpoint:
             "end_line": 5,
         })
         assert response.status_code == 200
-        mock_service_cls.assert_called_once_with("test-key", "openai/gpt-5.3-codex", "high")
+        mock_service_cls.assert_called_once_with("test-key", "openai/gpt-5.4", "high")
 
 
 class TestArchitectureEndpoint:
@@ -222,12 +222,12 @@ class TestArchitectureEndpoint:
 
         response = client.post("/api/explain/architecture", json={
             "api_key": "test-key",
-            "model": "openai/gpt-5.2",
+            "model": "openai/gpt-5.4",
             "reasoning_effort": "medium",
             "repo_id": repo_id,
         })
         assert response.status_code == 200
-        mock_service_cls.assert_called_once_with("test-key", "openai/gpt-5.2", "medium")
+        mock_service_cls.assert_called_once_with("test-key", "openai/gpt-5.4", "medium")
 
 
 class TestExplainWebSocket:
@@ -318,7 +318,7 @@ class TestExplainWebSocket:
             ws.send_json({
                 "type": "line",
                 "api_key": "test-key",
-                "model": "openai/gpt-5.2",
+                "model": "openai/gpt-5.4",
                 "reasoning_effort": "medium",
                 "repo_id": repo_id,
                 "file_path": "main.py",
@@ -330,4 +330,4 @@ class TestExplainWebSocket:
             ws.receive_json()  # chunk
             ws.receive_json()  # end
 
-            mock_service_cls.assert_called_with("test-key", "openai/gpt-5.2", "medium")
+            mock_service_cls.assert_called_with("test-key", "openai/gpt-5.4", "medium")

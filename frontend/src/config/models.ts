@@ -32,27 +32,20 @@ export const DEFAULT_MODELS: ModelOption[] = [
     recommended: true
   },
   {
-    id: "openai/gpt-5.2",
-    name: "GPT-5.2 (Thinking Medium)",
+    id: "openai/gpt-5.4",
+    name: "GPT-5.4 (Thinking Medium)",
     provider: "OpenAI",
-    description: "Frontier-grade adaptive reasoning model, strong at coding, math, and tool use",
-    contextWindow: 400000,
+    description: "OpenAI's latest frontier model with multimodal reasoning, 1M context",
+    contextWindow: 1050000,
     reasoning: { effort: "medium" }
   },
   {
-    id: "openai/gpt-5.3-codex",
-    name: "GPT-5.3 Codex (Thinking Medium)",
-    provider: "OpenAI",
-    description: "OpenAI's most capable agentic coding model, 25% faster than 5.2-Codex",
-    contextWindow: 400000,
-    reasoning: { effort: "medium" }
-  },
-  {
-    id: "google/gemini-3-pro-preview",
-    name: "Gemini 3.0 Pro",
+    id: "google/gemini-3.1-pro-preview",
+    name: "Gemini 3.1 Pro",
     provider: "Google",
-    description: "Google's flagship frontier model for high-precision multimodal reasoning, 1M context",
-    contextWindow: 1048576
+    description: "Google's flagship frontier model with thinking support, 1M context",
+    contextWindow: 1048576,
+    reasoning: { effort: "medium" }
   },
   {
     id: "google/gemini-3-flash-preview",

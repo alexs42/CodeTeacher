@@ -14,8 +14,8 @@ DEFAULT_MODEL = "anthropic/claude-opus-4.6"
 
 # Models that support the reasoning.effort parameter
 REASONING_MODELS = {
-    "openai/gpt-5.2",
-    "openai/gpt-5.3-codex",
+    "openai/gpt-5.4",
+    "google/gemini-3.1-pro-preview",
 }
 
 

@@ -9,8 +9,8 @@ import {
 } from './models'
 
 describe('DEFAULT_MODELS', () => {
-  it('should have exactly 5 frontier models', () => {
-    expect(DEFAULT_MODELS).toHaveLength(5)
+  it('should have exactly 4 frontier models', () => {
+    expect(DEFAULT_MODELS).toHaveLength(4)
   })
 
   it('should have Claude Opus 4.6 as the first and recommended model', () => {
@@ -22,27 +22,20 @@ describe('DEFAULT_MODELS', () => {
     expect(opus.contextWindow).toBe(1000000)
   })
 
-  it('should have GPT-5.2 with reasoning effort medium', () => {
-    const gpt52 = DEFAULT_MODELS.find(m => m.id === 'openai/gpt-5.2')
-    expect(gpt52).toBeDefined()
-    expect(gpt52!.reasoning).toEqual({ effort: 'medium' })
-    expect(gpt52!.contextWindow).toBe(400000)
-    expect(gpt52!.provider).toBe('OpenAI')
+  it('should have GPT-5.4 with reasoning effort medium', () => {
+    const gpt54 = DEFAULT_MODELS.find(m => m.id === 'openai/gpt-5.4')
+    expect(gpt54).toBeDefined()
+    expect(gpt54!.reasoning).toEqual({ effort: 'medium' })
+    expect(gpt54!.contextWindow).toBe(1050000)
+    expect(gpt54!.provider).toBe('OpenAI')
   })
 
-  it('should have GPT-5.3 Codex with reasoning effort medium', () => {
-    const codex = DEFAULT_MODELS.find(m => m.id === 'openai/gpt-5.3-codex')
-    expect(codex).toBeDefined()
-    expect(codex!.reasoning).toEqual({ effort: 'medium' })
-    expect(codex!.contextWindow).toBe(400000)
-  })
-
-  it('should have Gemini 3.0 Pro', () => {
-    const geminiPro = DEFAULT_MODELS.find(m => m.id === 'google/gemini-3-pro-preview')
+  it('should have Gemini 3.1 Pro with reasoning effort medium', () => {
+    const geminiPro = DEFAULT_MODELS.find(m => m.id === 'google/gemini-3.1-pro-preview')
     expect(geminiPro).toBeDefined()
     expect(geminiPro!.provider).toBe('Google')
     expect(geminiPro!.contextWindow).toBe(1048576)
-    expect(geminiPro!.reasoning).toBeUndefined()
+    expect(geminiPro!.reasoning).toEqual({ effort: 'medium' })
   })
 
   it('should have Gemini 3.0 Flash', () => {

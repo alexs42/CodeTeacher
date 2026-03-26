@@ -67,13 +67,13 @@ class TestChatEndpoint:
 
         response = client.post("/api/chat/", json={
             "api_key": "test-key",
-            "model": "openai/gpt-5.2",
+            "model": "openai/gpt-5.4",
             "reasoning_effort": "medium",
             "repo_id": repo_id,
             "message": "hello",
         })
         assert response.status_code == 200
-        mock_service_cls.assert_called_once_with("test-key", "openai/gpt-5.2", "medium")
+        mock_service_cls.assert_called_once_with("test-key", "openai/gpt-5.4", "medium")
 
     @patch("routers.chat.OpenRouterService")
     def test_chat_with_file_context(self, mock_service_cls, client: TestClient, temp_repo: str):
@@ -194,7 +194,7 @@ class TestChatWebSocket:
         with client.websocket_connect("/api/chat/stream") as ws:
             ws.send_json({
                 "api_key": "test-key",
-                "model": "openai/gpt-5.3-codex",
+                "model": "openai/gpt-5.4",
                 "reasoning_effort": "medium",
                 "repo_id": repo_id,
                 "message": "hello",
@@ -205,4 +205,4 @@ class TestChatWebSocket:
             ws.receive_json()  # chunk
             ws.receive_json()  # end
 
-            mock_service_cls.assert_called_with("test-key", "openai/gpt-5.3-codex", "medium")
+            mock_service_cls.assert_called_with("test-key", "openai/gpt-5.4", "medium")
