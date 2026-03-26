@@ -13,8 +13,7 @@ REM Activate virtual environment
 call venv\Scripts\activate
 
 REM Install dependencies
-echo Installing dependencies...
-pip install -r requirements.txt
+pip install -q -r requirements.txt
 
 REM Start the server
 echo Starting CodeTeacher API server on http://localhost:8000

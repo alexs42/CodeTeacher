@@ -168,6 +168,38 @@ export interface ArchitectureRequest {
   repo_id: string
 }
 
+export interface ArchitectureAgentRequest {
+  type: 'architecture_agent'
+  api_key: string
+  model: string
+  reasoning_effort?: string
+  repo_id: string
+  max_files_to_analyze?: number
+}
+
+export interface AgentStreamMessage extends StreamMessage {
+  phase?: string
+  status?: string
+  detail?: string
+  files_selected?: string[]
+  has_context?: boolean
+}
+
+export async function getArchitectureStatus(repoId: string): Promise<{
+  has_analysis: boolean
+  timestamp?: string
+  component_count?: number
+  patterns?: string[]
+}> {
+  try {
+    const response = await fetch(`${API_BASE}/explain/architecture-status/${repoId}`)
+    if (!response.ok) return { has_analysis: false }
+    return response.json()
+  } catch {
+    return { has_analysis: false }
+  }
+}
+
 export interface ChatStreamRequest {
   api_key: string
   model: string

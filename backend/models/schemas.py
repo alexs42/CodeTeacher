@@ -155,6 +155,33 @@ class ChatResponse(BaseModel):
     diagram: Optional[str] = None
 
 
+# ============ Architecture Agent Schemas ============
+
+class ArchitecturePhaseUpdate(BaseModel):
+    """Progress update during agentic architecture analysis."""
+    phase: str  # "structure_scan", "key_file_identification", "deep_analysis", "synthesis"
+    status: str  # "started", "complete", "error"
+    detail: Optional[str] = None
+    files_selected: Optional[List[str]] = None
+
+
+class ComponentInfo(BaseModel):
+    """Information about a component discovered during analysis."""
+    path: str
+    role: str
+    dependencies: List[str] = Field(default_factory=list)
+
+
+class ArchitectureContextSummary(BaseModel):
+    """Stored architecture context for enriching explanations."""
+    repo_id: str
+    overview: str
+    components: List[ComponentInfo] = Field(default_factory=list)
+    patterns: List[str] = Field(default_factory=list)
+    context_block: str  # Condensed text for prompt injection
+    timestamp: str
+
+
 # ============ WebSocket Schemas ============
 
 class StreamMessage(BaseModel):

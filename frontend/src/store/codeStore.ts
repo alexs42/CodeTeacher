@@ -70,6 +70,20 @@ interface CodeStore {
   addChatMessage: (message: ChatMessage) => void
   clearChat: () => void
 
+  // Architecture analysis state
+  architectureAnalysis: string | null
+  architecturePhase: string | null
+  architecturePhaseDetail: string | null
+  isAnalyzingArchitecture: boolean
+  hasArchitectureContext: boolean
+  activeView: 'explanation' | 'architecture'
+  setArchitectureAnalysis: (text: string | null) => void
+  appendArchitectureAnalysis: (chunk: string) => void
+  setArchitecturePhase: (phase: string | null, detail?: string) => void
+  setIsAnalyzingArchitecture: (loading: boolean) => void
+  setHasArchitectureContext: (has: boolean) => void
+  setActiveView: (view: 'explanation' | 'architecture') => void
+
   // UI state
   isDarkMode: boolean
   toggleDarkMode: () => void
@@ -130,6 +144,12 @@ export const useCodeStore = create<CodeStore>()(
         selectedLine: null,
         selectedRange: null,
         explanation: null,
+        architectureAnalysis: null,
+        architecturePhase: null,
+        architecturePhaseDetail: null,
+        isAnalyzingArchitecture: false,
+        hasArchitectureContext: false,
+        activeView: 'explanation',
       }),
 
       // File state
@@ -177,6 +197,25 @@ export const useCodeStore = create<CodeStore>()(
         chatMessages: [...state.chatMessages, message],
       })),
       clearChat: () => set({ chatMessages: [] }),
+
+      // Architecture analysis state
+      architectureAnalysis: null,
+      architecturePhase: null,
+      architecturePhaseDetail: null,
+      isAnalyzingArchitecture: false,
+      hasArchitectureContext: false,
+      activeView: 'explanation',
+      setArchitectureAnalysis: (text) => set({ architectureAnalysis: text }),
+      appendArchitectureAnalysis: (chunk) => set((state) => ({
+        architectureAnalysis: (state.architectureAnalysis || '') + chunk,
+      })),
+      setArchitecturePhase: (phase, detail) => set({
+        architecturePhase: phase,
+        architecturePhaseDetail: detail || null,
+      }),
+      setIsAnalyzingArchitecture: (loading) => set({ isAnalyzingArchitecture: loading }),
+      setHasArchitectureContext: (has) => set({ hasArchitectureContext: has }),
+      setActiveView: (view) => set({ activeView: view }),
 
       // UI state
       isDarkMode: true,

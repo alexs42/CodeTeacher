@@ -3,9 +3,10 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import mermaid from 'mermaid'
 import { Allotment } from 'allotment'
-import { Loader2, Sparkles, ArrowUp, ArrowDown } from 'lucide-react'
+import { Loader2, Sparkles, ArrowUp, ArrowDown, Brain } from 'lucide-react'
 import { useCodeStore } from '../../store/codeStore'
 import ChatBox from '../chat/ChatBox'
+import { ArchitecturePanel } from '../architecture/ArchitecturePanel'
 
 // Initialize mermaid with dark theme
 mermaid.initialize({
@@ -59,6 +60,12 @@ export default function ExplanationPanel() {
     explanation,
     isExplaining,
     setSelectedLine,
+    repoId,
+    activeView,
+    setActiveView,
+    architectureAnalysis,
+    isAnalyzingArchitecture,
+    hasArchitectureContext,
   } = useCodeStore()
 
   const contentRef = useRef<HTMLDivElement>(null)
@@ -156,8 +163,54 @@ export default function ExplanationPanel() {
     li: ({ children }: any) => <li className="text-sm">{children}</li>,
   }
 
+  const showArchTab = !!repoId && (!!architectureAnalysis || isAnalyzingArchitecture)
+
   return (
     <div className="h-full flex flex-col bg-ct-bg">
+      {/* View tabs — only show when architecture analysis exists */}
+      {showArchTab && (
+        <div className="flex-shrink-0 flex border-b border-ct-border text-xs">
+          <button
+            onClick={() => setActiveView('explanation')}
+            className={`px-4 py-2 transition-colors ${
+              activeView === 'explanation'
+                ? 'text-ct-primary border-b-2 border-ct-primary'
+                : 'text-ct-text-secondary hover:text-ct-text'
+            }`}
+          >
+            Explanation
+          </button>
+          <button
+            onClick={() => setActiveView('architecture')}
+            className={`px-4 py-2 transition-colors flex items-center gap-1.5 ${
+              activeView === 'architecture'
+                ? 'text-ct-primary border-b-2 border-ct-primary'
+                : 'text-ct-text-secondary hover:text-ct-text'
+            }`}
+          >
+            <Brain size={12} />
+            Architecture
+            {hasArchitectureContext && (
+              <span className="w-1.5 h-1.5 rounded-full bg-green-400" title="Context active" />
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Architecture view */}
+      {activeView === 'architecture' && showArchTab ? (
+        <div className="flex-1 min-h-0">
+          <Allotment vertical>
+            <Allotment.Pane minSize={100} preferredSize="70%">
+              <ArchitecturePanel />
+            </Allotment.Pane>
+            <Allotment.Pane minSize={48} preferredSize={200}>
+              <ChatBox />
+            </Allotment.Pane>
+          </Allotment>
+        </div>
+      ) : (
+      <>
       {/* Header with line navigation — stays outside Allotment */}
       {currentFile && hasSelection && (
         <div className="flex-shrink-0 px-4 py-3 bg-ct-surface border-b border-ct-border">
@@ -246,6 +299,8 @@ export default function ExplanationPanel() {
           </Allotment.Pane>
         </Allotment>
       </div>
+      </>
+      )}
     </div>
   )
 }

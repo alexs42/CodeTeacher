@@ -260,3 +260,108 @@ You have access to the current file context they're viewing.
 Be helpful, educational, and concise.
 If they ask about specific code, reference line numbers.
 Use code blocks with syntax highlighting when showing code."""
+
+# ============ Architecture Agent Prompts ============
+
+ARCH_IDENTIFY_SYSTEM = """You are a software architect analyzing a project structure.
+Select the most architecturally significant files to understand this codebase.
+Respond ONLY with valid JSON, no markdown formatting."""
+
+ARCH_IDENTIFY_TEMPLATE = """Analyze this project to identify the most important files for understanding its architecture.
+
+**Framework Hints**: {framework_hints}
+**Language Distribution**: {language_counts}
+**Total Files**: {total_files}
+
+**File Tree**:
+{file_tree}
+
+**Config Files Content**:
+{config_content}
+
+Select 8-15 files that are most important for understanding the architecture. Prioritize:
+- Entry points and main application files
+- Route/controller definitions
+- Core service/business logic
+- Data models and schemas
+- Configuration files that define structure
+
+Respond with JSON:
+{{"files": [{{"path": "relative/path/to/file", "reason": "brief reason"}}]}}"""
+
+ARCH_ANALYZE_SYSTEM = """You are a software architect performing deep analysis of a codebase.
+Analyze component relationships, patterns, and data flow.
+Respond ONLY with valid JSON, no markdown formatting."""
+
+ARCH_ANALYZE_TEMPLATE = """Analyze these key files from a {framework} project.
+
+**Files and Their Imports**:
+{files_with_imports}
+
+**File Contents**:
+{file_contents}
+
+Produce a structured analysis as JSON:
+{{
+  "components": [
+    {{"path": "file/path", "role": "one sentence describing this component's responsibility", "dependencies": ["paths it imports from within the project"]}}
+  ],
+  "patterns": ["list of architectural patterns detected, e.g. MVC, layered architecture, event-driven"],
+  "data_flow": "Description of how data moves through the system (2-3 sentences)",
+  "entry_points": ["list of entry point files"]
+}}"""
+
+ARCH_SYNTHESIZE_SYSTEM = """You are CodeTeacher, creating an educational architecture overview.
+Produce clear, visual explanations that help developers understand the codebase.
+Use Mermaid diagrams to illustrate relationships."""
+
+ARCH_SYNTHESIZE_TEMPLATE = """Create an educational architecture overview based on this analysis.
+
+**Project Framework**: {framework}
+**Analysis Data**:
+{analysis_json}
+
+Produce TWO sections separated by `---CONTEXT_BLOCK---`:
+
+SECTION 1 - Full educational overview in Markdown:
+## Overview
+[What does this project do and what technology does it use? 2-3 sentences]
+
+## Architecture
+[Describe the architectural pattern and why it's used]
+
+## Core Components
+[For each key component: what it does and how it connects to others]
+
+## Architecture Diagram
+```mermaid
+graph TD
+[Create a clear diagram showing component relationships with labeled edges]
+```
+
+## Data Flow
+[How data moves through the system, from user input to response]
+
+## Data Flow Diagram
+```mermaid
+sequenceDiagram
+[Create a sequence diagram showing a typical request flow]
+```
+
+## Key Patterns & Concepts
+[Educational explanation of patterns used — help the reader learn system design]
+
+## Key Dependencies
+[Important external libraries and their roles]
+
+---CONTEXT_BLOCK---
+
+SECTION 2 - Condensed context summary (under 500 words) for injecting into future prompts:
+[Project name/type, framework, architectural pattern, list each component with its role and key files, how they connect. Dense, factual, no formatting.]"""
+
+LINE_EXPLAIN_CONTEXT_PREFIX = """**Project Architecture Context:**
+{context_block}
+
+---
+
+"""

@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { resolve } from 'path'
+
+const REPO_PATH = process.env.TEST_REPO_PATH || resolve(__dirname, '..')
 
 test.describe('CodeTeacher App - Initial Load', () => {
   test('should show setup modal on first visit', async ({ page }) => {
@@ -19,9 +22,8 @@ test.describe('CodeTeacher App - Initial Load', () => {
 
     // Verify frontier models are listed
     await expect(select).toContainText('Claude Opus 4.6')
-    await expect(select).toContainText('GPT-5.2')
-    await expect(select).toContainText('GPT-5.3 Codex')
-    await expect(select).toContainText('Gemini 3.0 Pro')
+    await expect(select).toContainText('GPT-5.4')
+    await expect(select).toContainText('Gemini 3.1 Pro')
     await expect(select).toContainText('Gemini 3.0 Flash')
   })
 
@@ -89,25 +91,24 @@ test.describe('CodeTeacher App - After Setup', () => {
     await expect(page.getByText('Claude Opus 4.6')).toBeVisible()
   })
 
-  test('settings should show all 5 frontier models', async ({ page }) => {
+  test('settings should show all 4 frontier models', async ({ page }) => {
     await page.getByTitle('Settings').click()
 
     await expect(page.getByText('Claude Opus 4.6')).toBeVisible()
-    await expect(page.getByText('GPT-5.2 (Thinking Medium)')).toBeVisible()
-    await expect(page.getByText('GPT-5.3 Codex (Thinking Medium)')).toBeVisible()
-    await expect(page.getByText('Gemini 3.0 Pro')).toBeVisible()
+    await expect(page.getByText('GPT-5.4 (Thinking Medium)')).toBeVisible()
+    await expect(page.getByText('Gemini 3.1 Pro')).toBeVisible()
     await expect(page.getByText('Gemini 3.0 Flash')).toBeVisible()
   })
 
   test('should select a different model', async ({ page }) => {
     await page.getByTitle('Settings').click()
 
-    // Click on GPT-5.2
-    await page.getByText('GPT-5.2 (Thinking Medium)').click()
+    // Click on GPT-5.4
+    await page.getByText('GPT-5.4 (Thinking Medium)').click()
 
     // The selection indicator (checkmark) should move
-    const gpt52Card = page.locator('div').filter({ hasText: /GPT-5\.2 \(Thinking Medium\)/ }).first()
-    await expect(gpt52Card).toBeVisible()
+    const gpt54Card = page.locator('div').filter({ hasText: /GPT-5\.4 \(Thinking Medium\)/ }).first()
+    await expect(gpt54Card).toBeVisible()
   })
 
   test('should add a custom model', async ({ page }) => {
@@ -159,7 +160,7 @@ test.describe('CodeTeacher App - Repository Loading', () => {
 
   test('should load a local repository', async ({ page }) => {
     await page.getByText('Open Repository').click()
-    await page.getByPlaceholder('Local path or GitHub URL...').fill('/home/user/CodeTeacher')
+    await page.getByPlaceholder('Local path or GitHub URL...').fill(REPO_PATH)
     await page.getByRole('button', { name: 'Load' }).click()
 
     // Wait for file tree to appear
@@ -195,7 +196,7 @@ test.describe('CodeTeacher App - Code Browsing', () => {
 
     // Load the CodeTeacher repo itself
     await page.getByText('Open Repository').click()
-    await page.getByPlaceholder('Local path or GitHub URL...').fill('/home/user/CodeTeacher')
+    await page.getByPlaceholder('Local path or GitHub URL...').fill(REPO_PATH)
     await page.getByRole('button', { name: 'Load' }).click()
     await expect(page.getByText('backend')).toBeVisible({ timeout: 10000 })
   })

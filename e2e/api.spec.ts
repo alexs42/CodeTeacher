@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { resolve } from 'path'
+
+const REPO_PATH = resolve(__dirname, '..')
 
 test.describe('Backend API Health', () => {
   test('GET / should return service info', async ({ request }) => {
@@ -25,7 +28,7 @@ test.describe('Backend API - Repository Management', () => {
 
   test('POST /api/repos/load should load local repo', async ({ request }) => {
     const response = await request.post('http://localhost:8000/api/repos/load', {
-      data: { path: '/home/user/CodeTeacher' }
+      data: { path: REPO_PATH }
     })
     expect(response.ok()).toBeTruthy()
     const data = await response.json()
@@ -56,7 +59,7 @@ test.describe('Backend API - File Operations', () => {
 
   test.beforeAll(async ({ request }) => {
     const response = await request.post('http://localhost:8000/api/repos/load', {
-      data: { path: '/home/user/CodeTeacher' }
+      data: { path: REPO_PATH }
     })
     const data = await response.json()
     repoId = data.repo_id

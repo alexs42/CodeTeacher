@@ -31,10 +31,21 @@ npm run build    # Production build
 ```
 
 ### Quick Start Scripts
+
+**Linux / macOS:**
 ```bash
+./start.sh           # Start both servers
 ./start-backend.sh   # Sets up venv, installs deps, runs FastAPI
 ./start-frontend.sh  # Installs npm deps, starts Vite
 ./verify-project.sh  # Full project verification
+```
+
+**Windows (Command Prompt):**
+```cmd
+start.bat            # Start both servers
+start-backend.bat    # Sets up venv, installs deps, runs FastAPI
+start-frontend.bat   # Installs npm deps, starts Vite
+verify-project.bat   # Full project verification
 ```
 
 ## Architecture

@@ -13,12 +13,15 @@ from services.openrouter import (
     OpenRouterService,
     LINE_EXPLAIN_SYSTEM,
     LINE_EXPLAIN_TEMPLATE,
+    LINE_EXPLAIN_CONTEXT_PREFIX,
     ARCHITECTURE_SYSTEM,
     ARCHITECTURE_TEMPLATE,
 )
 from services.repo_manager import repo_manager
 from services.code_parser import code_parser
 from services.explanation_cache import explanation_cache
+from services.architecture_store import architecture_store
+from services.architecture_agent import ArchitectureAgent
 
 router = APIRouter()
 
@@ -184,6 +187,12 @@ async def explain_architecture(request: ArchitectureRequest):
         raise HTTPException(status_code=500, detail=f"Architecture analysis failed: {str(e)}")
 
 
+@router.get("/architecture-status/{repo_id}")
+async def architecture_status(repo_id: str):
+    """Check if architecture analysis exists for a repository."""
+    return architecture_store.get_status(repo_id)
+
+
 @router.websocket("/stream")
 async def stream_explanation(websocket: WebSocket):
     """
@@ -230,6 +239,8 @@ async def stream_explanation(websocket: WebSocket):
                     await stream_range_explanation(websocket, request)
                 elif request_type == "architecture":
                     await stream_architecture_analysis(websocket, request)
+                elif request_type == "architecture_agent":
+                    await stream_architecture_agent(websocket, request)
                 else:
                     await websocket.send_json({
                         "type": "error",
@@ -271,8 +282,13 @@ async def stream_line_explanation(websocket: WebSocket, request: dict):
         }
     })
 
-    # Build prompt
-    prompt = LINE_EXPLAIN_TEMPLATE.format(
+    # Build prompt with optional architecture context
+    prompt = ""
+    context_block = architecture_store.get_context_block(request["repo_id"])
+    if context_block:
+        prompt += LINE_EXPLAIN_CONTEXT_PREFIX.format(context_block=context_block)
+
+    prompt += LINE_EXPLAIN_TEMPLATE.format(
         filename=request["file_path"],
         language=language,
         line_number=line_number,
@@ -324,7 +340,11 @@ async def stream_range_explanation(websocket: WebSocket, request: dict):
         }
     })
 
-    prompt = f"""**File**: {request["file_path"]}
+    # Build prompt with optional architecture context
+    context_block = architecture_store.get_context_block(request["repo_id"])
+    arch_prefix = LINE_EXPLAIN_CONTEXT_PREFIX.format(context_block=context_block) if context_block else ""
+
+    prompt = f"""{arch_prefix}**File**: {request["file_path"]}
 **Language**: {language}
 **Lines {start_line}-{end_line}**:
 ```{language}
@@ -421,3 +441,40 @@ async def stream_architecture_analysis(websocket: WebSocket, request: dict):
         })
 
     await websocket.send_json({"type": "end"})
+
+
+async def stream_architecture_agent(websocket: WebSocket, request: dict):
+    """Stream agentic architecture analysis with phase progress."""
+    repo_id = request["repo_id"]
+    repo_path = repo_manager.get_repo_path(repo_id)
+    model = request.get("model", "anthropic/claude-opus-4.6")
+    reasoning_effort = request.get("reasoning_effort")
+    max_files = request.get("max_files_to_analyze", 15)
+
+    service = OpenRouterService(request["api_key"], model, reasoning_effort)
+    agent = ArchitectureAgent(service, repo_id, repo_path, max_files=max_files)
+
+    async for event in agent.analyze():
+        if event.type == "phase":
+            await websocket.send_json({
+                "type": "phase",
+                "phase": event.phase,
+                "status": event.status,
+                "detail": event.detail,
+                "files_selected": event.files_selected,
+            })
+        elif event.type == "chunk":
+            await websocket.send_json({
+                "type": "chunk",
+                "content": event.content,
+            })
+        elif event.type == "end":
+            await websocket.send_json({
+                "type": "end",
+                "has_context": event.has_context,
+            })
+        elif event.type == "error":
+            await websocket.send_json({
+                "type": "error",
+                "content": event.content,
+            })

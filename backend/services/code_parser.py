@@ -2,6 +2,7 @@
 Code parsing utilities for extracting context around lines.
 """
 
+import re
 from typing import List, Tuple
 
 
@@ -156,6 +157,75 @@ class CodeParser:
                 end = i
 
         return start + 1, end + 1  # Convert back to 1-indexed
+
+    @staticmethod
+    def extract_imports(content: str, language: str) -> List[str]:
+        """
+        Extract import/dependency statements from source code.
+
+        Args:
+            content: File content
+            language: Programming language
+
+        Returns:
+            List of imported module/path strings
+        """
+        imports = []
+
+        if language in ("python",):
+            # Python: import X, from X import Y
+            for match in re.finditer(r'^import\s+(\S+)', content, re.MULTILINE):
+                imports.append(match.group(1).split('.')[0])
+            for match in re.finditer(r'^from\s+(\S+)\s+import', content, re.MULTILINE):
+                imports.append(match.group(1).split('.')[0])
+
+        elif language in ("javascript", "typescript", "jsx", "tsx"):
+            # JS/TS: import ... from 'X', require('X')
+            for match in re.finditer(r'''import\s+.*?from\s+['"]([^'"]+)['"]''', content):
+                imports.append(match.group(1))
+            for match in re.finditer(r'''require\s*\(\s*['"]([^'"]+)['"]\s*\)''', content):
+                imports.append(match.group(1))
+
+        elif language in ("go",):
+            # Go: import "X" or import ( "X" )
+            for match in re.finditer(r'"([^"]+)"', content[:2000]):
+                path = match.group(1)
+                if '/' in path or '.' in path:
+                    imports.append(path)
+
+        elif language in ("rust",):
+            # Rust: use X::Y
+            for match in re.finditer(r'^use\s+(\S+)', content, re.MULTILINE):
+                imports.append(match.group(1).rstrip(';'))
+
+        elif language in ("java", "kotlin", "scala"):
+            # Java/Kotlin/Scala: import X.Y.Z
+            for match in re.finditer(r'^import\s+(\S+)', content, re.MULTILINE):
+                imports.append(match.group(1).rstrip(';'))
+
+        elif language in ("c", "cpp"):
+            # C/C++: #include <X> or #include "X"
+            for match in re.finditer(r'#include\s+[<"]([^>"]+)[>"]', content):
+                imports.append(match.group(1))
+
+        elif language in ("ruby",):
+            # Ruby: require 'X', require_relative 'X'
+            for match in re.finditer(r'''require(?:_relative)?\s+['"]([^'"]+)['"]''', content):
+                imports.append(match.group(1))
+
+        elif language in ("php",):
+            # PHP: use X\Y\Z, require/include
+            for match in re.finditer(r'^use\s+(\S+)', content, re.MULTILINE):
+                imports.append(match.group(1).rstrip(';'))
+
+        # Deduplicate while preserving order
+        seen = set()
+        unique = []
+        for imp in imports:
+            if imp not in seen:
+                seen.add(imp)
+                unique.append(imp)
+        return unique
 
 
 # Global instance

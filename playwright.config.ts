@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
+import { platform } from 'os'
+
+const isWindows = platform() === 'win32'
 
 export default defineConfig({
   testDir: './e2e',
@@ -20,13 +23,13 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: './start-backend.sh',
+      command: isWindows ? 'start-backend.bat' : './start-backend.sh',
       url: 'http://localhost:8000/api/health',
       reuseExistingServer: !process.env.CI,
       timeout: 30000,
     },
     {
-      command: './start-frontend.sh',
+      command: isWindows ? 'start-frontend.bat' : './start-frontend.sh',
       url: 'http://localhost:5173',
       reuseExistingServer: !process.env.CI,
       timeout: 30000,

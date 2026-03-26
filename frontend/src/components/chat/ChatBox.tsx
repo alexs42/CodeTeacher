@@ -10,10 +10,11 @@ interface QuickAction {
   label: string
   message: string
   requiresFile: boolean
+  isArchitecture?: boolean
 }
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { label: 'Analyze architecture', message: 'Analyze the overall architecture of this codebase. Identify the main components, patterns, and how they interact.', requiresFile: false },
+  { label: 'Analyze architecture', message: '', requiresFile: false, isArchitecture: true },
   { label: 'Create diagram', message: 'Create a mermaid diagram showing the structure and relationships in this file.', requiresFile: true },
   { label: 'Explain with examples', message: 'Explain this code with concrete examples of how it works and when it would be called.', requiresFile: true },
   { label: 'Find potential bugs', message: 'Review this code for potential bugs, edge cases, or issues that could cause problems.', requiresFile: true },
@@ -31,6 +32,11 @@ export default function ChatBox() {
     chatMessages,
     addChatMessage,
     clearChat,
+    setActiveView,
+    setIsAnalyzingArchitecture,
+    setArchitectureAnalysis,
+    setHasArchitectureContext,
+    setArchitecturePhase,
   } = useCodeStore()
 
   const [input, setInput] = useState('')
@@ -153,6 +159,17 @@ export default function ChatBox() {
     }
   }, [])
 
+  const handleQuickAction = (action: QuickAction) => {
+    if (!canUseActions) return
+    if (action.isArchitecture) {
+      // Trigger the architecture agent panel
+      setActiveView('architecture')
+      // The ArchitecturePanel will handle starting the analysis
+      return
+    }
+    handleSend(action.message)
+  }
+
   const hasMessages = chatMessages.length > 0 || streamingResponse
 
   // Filter quick actions by context
@@ -213,7 +230,7 @@ export default function ChatBox() {
                     {availableActions.map((action) => (
                       <button
                         key={action.label}
-                        onClick={() => canUseActions && handleSend(action.message)}
+                        onClick={() => handleQuickAction(action)}
                         disabled={!canUseActions}
                         className="px-3 py-1.5 text-xs bg-ct-surface border border-ct-border rounded-full hover:border-ct-primary hover:text-ct-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
@@ -276,7 +293,7 @@ export default function ChatBox() {
                 {availableActions.map((action) => (
                   <button
                     key={action.label}
-                    onClick={() => canUseActions && handleSend(action.message)}
+                    onClick={() => handleQuickAction(action)}
                     disabled={!canUseActions}
                     className="flex-shrink-0 px-2.5 py-1 text-xs bg-ct-bg border border-ct-border rounded-full hover:border-ct-primary hover:text-ct-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                   >

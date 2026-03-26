@@ -40,14 +40,13 @@ An educational code explanation tool powered by AI that helps developers learn a
 
 ### 🤖 AI Model Selection
 
-- **Frontier AI Models**: Choose from 5 pre-configured frontier models via [OpenRouter](https://openrouter.ai)
+- **Frontier AI Models**: Choose from 4 pre-configured frontier models via [OpenRouter](https://openrouter.ai)
   - **Claude Opus 4.6** (⭐ Recommended) - Anthropic's strongest model for coding, 1M context window
-  - **GPT-5.2 (Thinking Medium)** - OpenAI's frontier adaptive reasoning model, 400K context
-  - **GPT-5.3 Codex (Thinking Medium)** - OpenAI's most capable agentic coding model
-  - **Gemini 3.0 Pro** - Google's flagship multimodal reasoning model, 1M context
+  - **GPT-5.4 (Thinking Medium)** - OpenAI's latest frontier model with multimodal reasoning, 1M context
+  - **Gemini 3.1 Pro** - Google's flagship frontier model with thinking support, 1M context
   - **Gemini 3.0 Flash** - High-speed thinking model for agentic workflows, 1M context
 
-- **Reasoning Effort Support**: GPT-5.2 and GPT-5.3-Codex use OpenRouter's `reasoning.effort` parameter set to `medium` for balanced speed and depth
+- **Reasoning Effort Support**: GPT-5.4 and Gemini 3.1 Pro use OpenRouter's `reasoning.effort` parameter set to `medium` for balanced speed and depth
 
 - **Custom Model Support**: Add any model available on OpenRouter
   - Easy model addition through Settings
@@ -82,7 +81,7 @@ An educational code explanation tool powered by AI that helps developers learn a
 - React Markdown with Mermaid diagram support
 
 **API Integration:**
-- OpenRouter API (supports Claude Opus 4.6, GPT-5.2, GPT-5.3 Codex, Gemini 3.0, and more)
+- OpenRouter API (supports Claude Opus 4.6, GPT-5.4, Gemini 3.1 Pro, Gemini 3.0 Flash, and more)
 - Reasoning effort configuration for thinking models
 - Streaming via WebSockets
 - RESTful endpoints for repository management
@@ -135,9 +134,17 @@ An educational code explanation tool powered by AI that helps developers learn a
    ```
 
 2. **Start the application:**
+
+   **Linux / macOS:**
    ```bash
    ./start.sh
    ```
+
+   **Windows (Command Prompt):**
+   ```cmd
+   start.bat
+   ```
+
    This single command sets up virtual environments, installs all dependencies, and starts both servers.
 
 3. **Open your browser:**
@@ -147,10 +154,12 @@ An educational code explanation tool powered by AI that helps developers learn a
    - Frontend: `http://localhost:5173`
 
 **Alternative: Run servers separately**
-```bash
-./start-backend.sh   # Backend only (port 8000)
-./start-frontend.sh  # Frontend only (port 5173)
-```
+
+| | Linux / macOS | Windows |
+|---|---|---|
+| Backend only | `./start-backend.sh` | `start-backend.bat` |
+| Frontend only | `./start-frontend.sh` | `start-frontend.bat` |
+| Verify project | `./verify-project.sh` | `verify-project.bat` |
 
 ### First-Time Setup
 
@@ -270,11 +279,11 @@ export const DEFAULT_MODELS: ModelOption[] = [
     recommended: true
   },
   {
-    id: "openai/gpt-5.2",
-    name: "GPT-5.2 (Thinking Medium)",
+    id: "openai/gpt-5.4",
+    name: "GPT-5.4 (Thinking Medium)",
     provider: "OpenAI",
-    description: "Frontier adaptive reasoning model",
-    contextWindow: 400000,
+    description: "OpenAI's latest frontier model, 1M context",
+    contextWindow: 1050000,
     reasoning: { effort: "medium" }
   },
   // Add more models here
@@ -297,9 +306,10 @@ Models with a `reasoning` config will automatically include the `reasoning.effor
 
 ```
 CodeTeacher/
-├── start.sh                    # Start both servers (single command)
-├── start-backend.sh            # Start backend only
-├── start-frontend.sh           # Start frontend only
+├── start.sh / start.bat        # Start both servers (single command)
+├── start-backend.sh / .bat     # Start backend only
+├── start-frontend.sh / .bat    # Start frontend only
+├── verify-project.sh / .bat    # Project verification
 ├── backend/
 │   ├── main.py                 # FastAPI application entry point
 │   ├── models/
@@ -460,6 +470,23 @@ python main.py
 # Should see: "Uvicorn running on http://0.0.0.0:8000"
 ```
 
+### Windows-Specific Issues
+
+**"python is not recognized"**
+- Ensure Python 3.11+ is in your PATH
+- Try `python3` or `py -3` instead
+- Reinstall Python and check "Add to PATH" during installation
+
+**"npm is not recognized"**
+- Ensure Node.js 18+ is installed and in your PATH
+- Restart your terminal after installing Node.js
+
+**Port already in use (Windows)**
+```cmd
+netstat -ano | findstr :8000
+taskkill /PID <pid> /F
+```
+
 ### "Model not found" Error
 
 **Solution:**
@@ -566,9 +593,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 1. **Use caching**: Explanations are cached to avoid redundant API calls
 2. **Choose appropriate models**:
-   - Use Claude Opus 4.6 or GPT-5.3 Codex for complex analysis
+   - Use Claude Opus 4.6 for complex analysis (1M context)
    - Use Gemini 3.0 Flash for quick, cost-effective explanations
-   - Use GPT-5.2 with medium reasoning for balanced depth and speed
+   - Use GPT-5.4 with medium reasoning for balanced depth and speed
 3. **Limit context**: Smaller context windows = faster responses
 4. **Close unused repositories**: Keep only one repo loaded at a time
 
