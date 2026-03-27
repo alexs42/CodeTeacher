@@ -9,16 +9,16 @@ import socket
 import webbrowser
 import threading
 import time
+import uvicorn  # Must be top-level for PyInstaller to detect
 
-# When frozen, ensure _MEIPASS is on sys.path BEFORE any app imports
+# When frozen, ensure _MEIPASS is on sys.path BEFORE app imports
 # so that 'from routers import ...' etc. resolve correctly.
 if getattr(sys, 'frozen', False):
     base = sys._MEIPASS
     if base not in sys.path:
         sys.path.insert(0, base)
 
-import uvicorn
-from main import app  # noqa: E402
+from main import app  # noqa: E402 — must come after sys.path fix
 
 
 def find_free_port(preferred: int = 8765) -> int:

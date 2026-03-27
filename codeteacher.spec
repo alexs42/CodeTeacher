@@ -5,17 +5,23 @@ Run: pyinstaller codeteacher.spec --noconfirm
 """
 
 import os
+from PyInstaller.utils.hooks import collect_all
 
 block_cipher = None
 
 backend_dir = os.path.join('.', 'backend')
 frontend_dist = os.path.join('.', 'frontend', 'dist')
 
+# Collect entire packages that PyInstaller's static analysis may miss
+uvicorn_datas, uvicorn_binaries, uvicorn_hiddenimports = collect_all('uvicorn')
+httpx_datas, httpx_binaries, httpx_hiddenimports = collect_all('httpx')
+httpcore_datas, httpcore_binaries, httpcore_hiddenimports = collect_all('httpcore')
+
 a = Analysis(
     [os.path.join(backend_dir, 'run_app.py')],
     pathex=[backend_dir],
-    binaries=[],
-    datas=[
+    binaries=uvicorn_binaries + httpx_binaries + httpcore_binaries,
+    datas=uvicorn_datas + httpx_datas + httpcore_datas + [
         # Frontend static files
         (frontend_dist, 'frontend_dist'),
         # Backend source (string import "main:app" needs these on disk)
@@ -24,7 +30,7 @@ a = Analysis(
         (os.path.join(backend_dir, 'services'), 'services'),
         (os.path.join(backend_dir, 'models'), 'models'),
     ],
-    hiddenimports=[
+    hiddenimports=uvicorn_hiddenimports + httpx_hiddenimports + httpcore_hiddenimports + [
         # uvicorn internals
         'uvicorn.logging',
         'uvicorn.loops',
