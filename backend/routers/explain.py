@@ -14,6 +14,7 @@ from services.openrouter import (
     LINE_EXPLAIN_SYSTEM,
     LINE_EXPLAIN_TEMPLATE,
     LINE_EXPLAIN_CONTEXT_PREFIX,
+    FILE_CONTEXT_PREFIX,
     ARCHITECTURE_SYSTEM,
     ARCHITECTURE_TEMPLATE,
 )
@@ -282,11 +283,18 @@ async def stream_line_explanation(websocket: WebSocket, request: dict):
         }
     })
 
-    # Build prompt with optional architecture context
+    # Build prompt with file-specific or generic architecture context
     prompt = ""
-    context_block = architecture_store.get_context_block(request["repo_id"])
-    if context_block:
-        prompt += LINE_EXPLAIN_CONTEXT_PREFIX.format(context_block=context_block)
+    file_context = architecture_store.get_file_context(
+        request["repo_id"], request["file_path"],
+        file_content=content, language=language
+    )
+    if file_context:
+        prompt += FILE_CONTEXT_PREFIX.format(file_context=file_context)
+    else:
+        context_block = architecture_store.get_context_block(request["repo_id"])
+        if context_block:
+            prompt += LINE_EXPLAIN_CONTEXT_PREFIX.format(context_block=context_block)
 
     prompt += LINE_EXPLAIN_TEMPLATE.format(
         filename=request["file_path"],
@@ -340,9 +348,16 @@ async def stream_range_explanation(websocket: WebSocket, request: dict):
         }
     })
 
-    # Build prompt with optional architecture context
-    context_block = architecture_store.get_context_block(request["repo_id"])
-    arch_prefix = LINE_EXPLAIN_CONTEXT_PREFIX.format(context_block=context_block) if context_block else ""
+    # Build prompt with file-specific or generic architecture context
+    file_context = architecture_store.get_file_context(
+        request["repo_id"], request["file_path"],
+        file_content=content, language=language
+    )
+    if file_context:
+        arch_prefix = FILE_CONTEXT_PREFIX.format(file_context=file_context)
+    else:
+        context_block = architecture_store.get_context_block(request["repo_id"])
+        arch_prefix = LINE_EXPLAIN_CONTEXT_PREFIX.format(context_block=context_block) if context_block else ""
 
     prompt = f"""{arch_prefix}**File**: {request["file_path"]}
 **Language**: {language}

@@ -3,9 +3,10 @@ In-memory store for architecture analysis results.
 Persists per repo_id so context can enrich subsequent explanations.
 """
 
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from models.schemas import ArchitectureContextSummary
+from services.code_parser import code_parser
 
 
 class ArchitectureStore:
@@ -13,10 +14,12 @@ class ArchitectureStore:
 
     def __init__(self):
         self._store: Dict[str, ArchitectureContextSummary] = {}
+        self._file_indexes: Dict[str, dict] = {}
 
     def save(self, repo_id: str, summary: ArchitectureContextSummary) -> None:
         """Save or overwrite architecture analysis for a repo."""
         self._store[repo_id] = summary
+        self._file_indexes.pop(repo_id, None)  # invalidate cached index
 
     def get(self, repo_id: str) -> Optional[ArchitectureContextSummary]:
         """Get the full architecture summary for a repo."""
@@ -27,6 +30,35 @@ class ArchitectureStore:
         summary = self._store.get(repo_id)
         return summary.context_block if summary else None
 
+    def get_file_context(self, repo_id: str, file_path: str,
+                         file_content: Optional[str] = None,
+                         language: Optional[str] = None) -> Optional[str]:
+        """Get file-specific architecture context for prompt injection.
+
+        Returns targeted context if the file is in the component index,
+        lightweight cross-referenced context if imports match known components,
+        or None if no architecture analysis exists.
+        """
+        summary = self._store.get(repo_id)
+        if not summary:
+            return None
+
+        index = self._get_file_index(repo_id, summary)
+        norm_path = self._normalize_path(file_path)
+
+        # Direct match: file is in the component index
+        if norm_path in index:
+            return self._format_indexed_context(index[norm_path], summary)
+
+        # Lightweight: cross-reference file's imports with known components
+        if file_content and language:
+            return self._format_crossref_context(
+                file_path, file_content, language, index, summary
+            )
+
+        # Fall back to generic context block
+        return None
+
     def has_analysis(self, repo_id: str) -> bool:
         """Check if analysis exists for a repo."""
         return repo_id in self._store
@@ -34,6 +66,7 @@ class ArchitectureStore:
     def clear(self, repo_id: str) -> None:
         """Remove analysis for a repo."""
         self._store.pop(repo_id, None)
+        self._file_indexes.pop(repo_id, None)
 
     def get_status(self, repo_id: str) -> dict:
         """Get status info for a repo's analysis."""
@@ -46,6 +79,139 @@ class ArchitectureStore:
             "component_count": len(summary.components),
             "patterns": summary.patterns,
         }
+
+    # --- Private helpers ---
+
+    @staticmethod
+    def _normalize_path(p: str) -> str:
+        """Normalize path for fuzzy matching.
+
+        Handles file paths (services/openrouter.py) and Python module
+        paths (services.openrouter) by stripping extensions then
+        converting dots to slashes.
+        """
+        p = p.replace("\\", "/").strip("/")
+        for ext in (".py", ".ts", ".tsx", ".js", ".jsx", ".go", ".rs", ".java",
+                     ".kt", ".scala", ".rb", ".php", ".c", ".cpp", ".h"):
+            if p.endswith(ext):
+                p = p[:-len(ext)]
+                break
+        # Convert Python module dots to slashes: services.openrouter -> services/openrouter
+        p = p.replace(".", "/")
+        return p
+
+    def _get_file_index(self, repo_id: str,
+                        summary: ArchitectureContextSummary) -> dict:
+        """Get or build the path-indexed component map with reverse deps."""
+        if repo_id in self._file_indexes:
+            return self._file_indexes[repo_id]
+
+        index: Dict[str, dict] = {}
+        # Forward index
+        for comp in summary.components:
+            norm = self._normalize_path(comp.path)
+            index[norm] = {
+                "path": comp.path,
+                "role": comp.role,
+                "dependencies": comp.dependencies,
+                "imported_by": [],
+            }
+        # Reverse deps
+        for comp in summary.components:
+            for dep in comp.dependencies:
+                dep_norm = self._normalize_path(dep)
+                if dep_norm in index:
+                    index[dep_norm]["imported_by"].append({
+                        "path": comp.path,
+                        "role": comp.role,
+                    })
+
+        self._file_indexes[repo_id] = index
+        return index
+
+    def _format_indexed_context(self, entry: dict,
+                                summary: ArchitectureContextSummary) -> str:
+        """Format targeted context for a file that's in the component index."""
+        lines = [f"**This file** ({entry['path']}): {entry['role']}"]
+
+        if entry["dependencies"]:
+            dep_parts = []
+            # Look up roles for dependencies when possible
+            index = self._file_indexes.get(summary.repo_id, {})
+            for dep in entry["dependencies"]:
+                dep_norm = self._normalize_path(dep)
+                if dep_norm in index:
+                    dep_parts.append(f"{dep} ({index[dep_norm]['role']})")
+                else:
+                    dep_parts.append(dep)
+            lines.append(f"**Imports from project**: {', '.join(dep_parts)}")
+
+        if entry["imported_by"]:
+            importer_parts = [
+                f"{imp['path']} ({imp['role']})"
+                for imp in entry["imported_by"]
+            ]
+            lines.append(f"**Imported by**: {', '.join(importer_parts)}")
+
+        if summary.patterns:
+            lines.append(
+                f"**Architecture patterns**: {', '.join(summary.patterns)}"
+            )
+
+        return "\n".join(lines)
+
+    def _format_crossref_context(
+        self, file_path: str, file_content: str, language: str,
+        index: dict, summary: ArchitectureContextSummary,
+    ) -> Optional[str]:
+        """Format lightweight context by cross-referencing imports."""
+        imports = code_parser.extract_imports(file_content, language)
+        if not imports:
+            return None
+
+        # Match imports against known components.
+        # Python extract_imports returns base module only (e.g., "services" from
+        # "from services.openrouter import ..."), so also match prefix.
+        matched = []
+        for imp in imports:
+            imp_norm = self._normalize_path(imp)
+            for idx_key, entry in index.items():
+                if (imp_norm == idx_key
+                        or idx_key.endswith("/" + imp_norm)
+                        or idx_key.startswith(imp_norm + "/")):
+                    matched.append(f"{entry['path']} ({entry['role']})")
+                    break
+
+        # Check if any known components import this file
+        importers = []
+        file_norm = self._normalize_path(file_path)
+        for entry in index.values():
+            for dep in entry["dependencies"]:
+                dep_norm = self._normalize_path(dep)
+                if dep_norm == file_norm or file_norm.endswith("/" + dep_norm):
+                    importers.append(f"{entry['path']} ({entry['role']})")
+                    break
+
+        if not matched and not importers:
+            return None
+
+        lines = []
+        if matched:
+            lines.append(
+                f"**This file imports from**: {', '.join(matched)}"
+            )
+        if importers:
+            lines.append(f"**Imported by**: {', '.join(importers)}")
+        if summary.patterns:
+            lines.append(
+                f"**Architecture patterns**: {', '.join(summary.patterns)}"
+            )
+        # Append condensed overview for broader context
+        overview_words = summary.context_block.split()[:100]
+        lines.append(
+            f"**Project overview**: {' '.join(overview_words)}..."
+        )
+        return "\n".join(lines)
 
 
 # Global instance

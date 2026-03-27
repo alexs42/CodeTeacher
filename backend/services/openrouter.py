@@ -365,3 +365,12 @@ LINE_EXPLAIN_CONTEXT_PREFIX = """**Project Architecture Context:**
 ---
 
 """
+
+FILE_CONTEXT_PREFIX = """**Architecture Context for This File:**
+{file_context}
+
+Use this context to explain how the selected code connects to the broader codebase. Reference specific components when relevant.
+
+---
+
+"""

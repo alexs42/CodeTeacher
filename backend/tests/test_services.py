@@ -1,5 +1,5 @@
 """
-Tests for backend services (repo_manager, code_parser, explanation_cache).
+Tests for backend services (repo_manager, code_parser, explanation_cache, architecture_store).
 """
 
 import pytest
@@ -11,6 +11,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from services.repo_manager import RepoManager
 from services.code_parser import CodeParser, code_parser
 from services.explanation_cache import ExplanationCache
+from services.architecture_store import ArchitectureStore
+from models.schemas import ArchitectureContextSummary, ComponentInfo
 
 
 class TestRepoManager:
@@ -244,3 +246,115 @@ class TestExplanationCache:
 
         result = cache.get_architecture("repo1", "hash1")
         assert result is None
+
+
+class TestArchitectureStore:
+    """Tests for ArchitectureStore file-specific context."""
+
+    def _make_summary(self, repo_id="repo1"):
+        """Create a test ArchitectureContextSummary."""
+        return ArchitectureContextSummary(
+            repo_id=repo_id,
+            overview="Test project overview",
+            components=[
+                ComponentInfo(
+                    path="routers/explain.py",
+                    role="API router for code explanations",
+                    dependencies=["services/openrouter.py", "services/code_parser.py"],
+                ),
+                ComponentInfo(
+                    path="services/openrouter.py",
+                    role="LLM API client via OpenRouter",
+                    dependencies=[],
+                ),
+                ComponentInfo(
+                    path="services/code_parser.py",
+                    role="Code context extraction and import parsing",
+                    dependencies=[],
+                ),
+                ComponentInfo(
+                    path="main.py",
+                    role="FastAPI application entry point",
+                    dependencies=["routers/explain.py", "routers/repos.py"],
+                ),
+            ],
+            patterns=["Layered architecture", "Router-Service pattern"],
+            context_block="CodeTeacher is a FastAPI app with routers and services.",
+            timestamp="2026-03-27T12:00:00",
+        )
+
+    def test_no_analysis_returns_none(self):
+        """get_file_context returns None when no analysis exists."""
+        store = ArchitectureStore()
+        assert store.get_file_context("repo1", "some/file.py") is None
+
+    def test_indexed_file_returns_targeted_context(self):
+        """File in the component index gets targeted context with role and deps."""
+        store = ArchitectureStore()
+        summary = self._make_summary()
+        store.save("repo1", summary)
+
+        result = store.get_file_context("repo1", "routers/explain.py")
+        assert result is not None
+        assert "API router for code explanations" in result
+        assert "services/openrouter.py" in result
+        assert "services/code_parser.py" in result
+        assert "Layered architecture" in result
+
+    def test_indexed_file_shows_reverse_deps(self):
+        """File in the index shows who imports it."""
+        store = ArchitectureStore()
+        store.save("repo1", self._make_summary())
+
+        result = store.get_file_context("repo1", "services/openrouter.py")
+        assert result is not None
+        assert "Imported by" in result
+        assert "routers/explain.py" in result
+
+    def test_path_normalization(self):
+        """Paths with different extensions/separators match correctly."""
+        store = ArchitectureStore()
+        store.save("repo1", self._make_summary())
+
+        # With extension
+        assert store.get_file_context("repo1", "routers/explain.py") is not None
+        # Backslashes (Windows)
+        assert store.get_file_context("repo1", "routers\\explain.py") is not None
+
+    def test_crossref_file_with_matching_imports(self):
+        """File not in index but importing known components gets lightweight context."""
+        store = ArchitectureStore()
+        store.save("repo1", self._make_summary())
+
+        python_content = "from services.openrouter import OpenRouterService\nimport json\n"
+        result = store.get_file_context(
+            "repo1", "routers/chat.py",
+            file_content=python_content, language="python"
+        )
+        assert result is not None
+        assert "openrouter" in result.lower()
+
+    def test_crossref_no_matching_imports_returns_none(self):
+        """File not in index with no matching imports returns None."""
+        store = ArchitectureStore()
+        store.save("repo1", self._make_summary())
+
+        python_content = "import os\nimport json\n"
+        result = store.get_file_context(
+            "repo1", "utils/helpers.py",
+            file_content=python_content, language="python"
+        )
+        assert result is None
+
+    def test_index_invalidated_on_save(self):
+        """Saving new analysis invalidates the cached file index."""
+        store = ArchitectureStore()
+        store.save("repo1", self._make_summary())
+
+        # Access to populate cache
+        store.get_file_context("repo1", "routers/explain.py")
+        assert "repo1" in store._file_indexes
+
+        # Save new analysis
+        store.save("repo1", self._make_summary())
+        assert "repo1" not in store._file_indexes
