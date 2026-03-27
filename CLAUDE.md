@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 CodeTeacher is an educational code explanation tool powered by AI (Claude via OpenRouter API). It provides interactive line-by-line and multi-line range code explanations, agentic 4-phase architectural analysis, and context-aware chat with quick action buttons.
 
-**Stack:** FastAPI (Python 3.11+) backend + React 18 TypeScript frontend with Vite, Monaco Editor, Zustand state management, and Tailwind CSS.
+**Stack:** FastAPI (Python 3.10–3.13) backend + React 18 TypeScript frontend with Vite, Monaco Editor, Zustand state management, and Tailwind CSS.
 
 **Deployment:** Cross-platform — native .bat scripts for Windows, .sh scripts for Linux/macOS. PyInstaller single-exe build available (`build.bat`). See `DEPLOYMENT_GUIDE.md` for beginner-friendly Windows setup.
 
@@ -57,6 +57,8 @@ build.bat            # Builds dist/CodeTeacher/CodeTeacher.exe
 ```
 
 Uses PyInstaller `--onedir` mode. Output is `dist/CodeTeacher/` — zip and distribute. Users unzip, double-click `CodeTeacher.exe`, browser opens automatically. No Python or Node.js required on the target machine.
+
+`build.bat` runs 5 steps: prerequisite check (auto-finds Python 3.10–3.13 via `py` launcher, rejects 3.14+), frontend build, Python venv setup with pip error checking, dist folder pre-clean with retry (handles Dropbox file locks), and PyInstaller bundling.
 
 ## Architecture
 
@@ -142,5 +144,5 @@ npx playwright test
 - Frontend runs on port 5173 (Vite dev server)
 - No `.env` required for basic operation; OpenRouter API key entered in UI
 - Cross-platform: all Python code uses `pathlib.Path`, all Git operations use GitPython library (no shell commands)
-- **PyInstaller build:** `codeteacher.spec` defines the `--onedir` bundle. Entry point is `backend/run_app.py`. Build script is `build.bat`. Output goes to `dist/CodeTeacher/`. Build uses a separate `build_venv/` to avoid polluting dev venv.
+- **PyInstaller build:** `codeteacher.spec` defines the `--onedir` bundle. Entry point is `backend/run_app.py`. Build script is `build.bat`. Output goes to `dist/CodeTeacher/`. Build uses a separate `build_venv/` to avoid polluting dev venv. `build.bat` auto-detects Python 3.10–3.13 via the `py` launcher (rejects 3.14+ due to missing pre-built wheels), pre-cleans `dist/` with retry for Dropbox locks, and validates pip exit codes.
 - **Standalone exe:** `run_app.py` finds a free port (preferred 8765), opens browser, starts uvicorn with `from main import app`. Binds to `127.0.0.1` only (no firewall popup). `sys._MEIPASS` used for resolving bundled data paths.

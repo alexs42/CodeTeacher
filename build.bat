@@ -1,18 +1,53 @@
 @echo off
+setlocal EnableDelayedExpansion
 REM ============================================
 REM  Build CodeTeacher as a packaged application
 REM ============================================
 
-echo [1/4] Checking prerequisites...
+echo [1/5] Checking prerequisites...
 
-where python >nul 2>&1 || (echo ERROR: Python not found in PATH && exit /b 1)
 where npm >nul 2>&1 || (echo ERROR: npm not found in PATH && exit /b 1)
 
-echo       Python: OK
+REM Find a compatible Python (3.10-3.13). Python 3.14+ lacks pre-built wheels
+REM for pydantic-core and other deps that require Rust compilation.
+set "PYTHON_CMD="
+for %%V in (3.13 3.12 3.11 3.10) do (
+    if not defined PYTHON_CMD (
+        py -%%V --version >nul 2>&1 && set "PYTHON_CMD=py -%%V"
+    )
+)
+if not defined PYTHON_CMD (
+    REM Fall back to plain "python" and check its version
+    where python >nul 2>&1 || (
+        echo ERROR: Python not found. Install Python 3.12 or 3.13.
+        exit /b 1
+    )
+    for /f "tokens=2 delims= " %%A in ('python --version 2^>^&1') do set "PY_VER=%%A"
+    for /f "tokens=1,2 delims=." %%M in ("!PY_VER!") do (
+        set "PY_MAJOR=%%M"
+        set "PY_MINOR=%%N"
+    )
+    if !PY_MAJOR! LSS 3 (
+        echo ERROR: Python !PY_VER! is too old. Install Python 3.12 or 3.13.
+        exit /b 1
+    )
+    if !PY_MINOR! LSS 10 (
+        echo ERROR: Python !PY_VER! is too old. Install Python 3.12 or 3.13.
+        exit /b 1
+    )
+    if !PY_MINOR! GEQ 14 (
+        echo ERROR: Python !PY_VER! is too new. Pre-built wheels are not
+        echo        available for Python 3.14+. Install Python 3.12 or 3.13.
+        exit /b 1
+    )
+    set "PYTHON_CMD=python"
+)
+
+for /f "tokens=*" %%A in ('!PYTHON_CMD! --version 2^>^&1') do echo       %%A
 echo       npm:    OK
 
 echo.
-echo [2/4] Building frontend...
+echo [2/5] Building frontend...
 cd /d "%~dp0frontend"
 call npm install
 call npm run build
@@ -23,22 +58,56 @@ if errorlevel 1 (
 echo       Frontend build: OK
 
 echo.
-echo [3/4] Setting up Python build environment...
+echo [3/5] Setting up Python build environment...
 cd /d "%~dp0"
 
 if not exist "build_venv" (
     echo       Creating build_venv...
-    python -m venv build_venv
+    !PYTHON_CMD! -m venv build_venv
 )
 call build_venv\Scripts\activate
 
 pip install -q -r backend\requirements.txt
+if errorlevel 1 (
+    echo ERROR: pip install failed. Check Python version and network.
+    exit /b 1
+)
 pip install -q pyinstaller
+if errorlevel 1 (
+    echo ERROR: Failed to install PyInstaller.
+    exit /b 1
+)
 
 echo       Build environment: OK
 
 echo.
-echo [4/4] Running PyInstaller...
+echo [4/5] Cleaning previous build output...
+REM Pre-clean dist/CodeTeacher to avoid PermissionError from Dropbox file locks.
+REM PyInstaller's --noconfirm tries this itself but can't retry on locked files.
+if exist "dist\CodeTeacher" (
+    set "CLEAN_OK=0"
+    for /L %%i in (1,1,3) do (
+        if !CLEAN_OK! EQU 0 (
+            rd /s /q "dist\CodeTeacher" 2>nul
+            if not exist "dist\CodeTeacher" set "CLEAN_OK=1"
+            if !CLEAN_OK! EQU 0 (
+                echo       Retry %%i/3 - dist folder locked, waiting 3s...
+                timeout /t 3 /nobreak >nul
+            )
+        )
+    )
+    if exist "dist\CodeTeacher" (
+        echo ERROR: Cannot delete dist\CodeTeacher - another process has it locked.
+        echo        Close Dropbox or any explorer windows showing that folder, then retry.
+        exit /b 1
+    )
+    echo       Cleaned previous build.
+) else (
+    echo       No previous build to clean.
+)
+
+echo.
+echo [5/5] Running PyInstaller...
 pyinstaller codeteacher.spec --noconfirm
 
 if errorlevel 1 (

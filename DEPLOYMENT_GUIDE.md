@@ -59,10 +59,10 @@ This method requires installing Python and Node.js. Use this if you want to modi
 
 ### Step 1: Install Python
 
-CodeTeacher's backend runs on Python. If you don't already have it:
+CodeTeacher's backend runs on Python. You need **Python 3.10, 3.11, 3.12, or 3.13**. Python 3.14 is too new and won't work yet (some dependencies don't have pre-built packages for it).
 
 1. Go to **https://www.python.org/downloads/**
-2. Click the big yellow **"Download Python 3.x.x"** button
+2. Download **Python 3.12** or **3.13** (recommended — avoid 3.14 for now)
 3. **Run the installer**
 4. **IMPORTANT: Check the box that says "Add Python to PATH"** at the bottom of the first screen
 5. Click **"Install Now"**
@@ -72,7 +72,9 @@ CodeTeacher's backend runs on Python. If you don't already have it:
 ```
 python --version
 ```
-You should see something like `Python 3.12.x`. If you see `'python' is not recognized`, you missed the "Add to PATH" checkbox — uninstall and reinstall Python with that box checked.
+You should see something like `Python 3.12.x` or `Python 3.13.x`. If you see `'python' is not recognized`, you missed the "Add to PATH" checkbox — uninstall and reinstall Python with that box checked.
+
+> **Already have Python 3.14?** You can install 3.12 alongside it. The `build.bat` script and `py` launcher will automatically find the right version.
 
 ---
 
@@ -168,9 +170,10 @@ If you get errors, try running the servers one at a time:
 
 | Error | Fix |
 |-------|-----|
-| `'python' is not recognized` | Reinstall Python — check "Add to PATH" |
+| `'python' is not recognized` | Reinstall Python 3.12/3.13 — check "Add to PATH" |
 | `'npm' is not recognized` | Restart your computer after installing Node.js |
 | `Port 8000 already in use` | Close other programs using that port, or restart your computer |
+| `pip install` errors mentioning Rust/Cargo | You're on Python 3.14+ — install Python 3.12 or 3.13 instead |
 
 ---
 
@@ -302,7 +305,7 @@ start.bat
 
 If you want to build the `.exe` yourself from source:
 
-1. Make sure Python and Node.js are installed (Steps 1-2 above)
+1. Make sure **Python 3.10–3.13** and **Node.js** are installed (Steps 1-2 above)
 2. Open Command Prompt in the CodeTeacher folder
 3. Run:
    ```
@@ -310,6 +313,22 @@ If you want to build the `.exe` yourself from source:
    ```
 4. Wait for the build to complete (takes a few minutes)
 5. The output is in `dist\CodeTeacher\` — zip this folder to distribute
+
+The build script runs 5 steps:
+1. **Prerequisites** — finds a compatible Python (3.10–3.13) via the `py` launcher, checks npm
+2. **Frontend build** — `npm install` + `npm run build`
+3. **Python environment** — creates `build_venv`, installs dependencies (fails fast if `pip install` errors)
+4. **Clean previous build** — removes old `dist\CodeTeacher\` with retries (handles Dropbox file locks)
+5. **PyInstaller** — bundles everything into `dist\CodeTeacher\CodeTeacher.exe`
+
+### Build troubleshooting
+
+| Error | Fix |
+|-------|-----|
+| `Python X.X is too new` | Install Python 3.12 or 3.13 alongside your current version |
+| `pip install failed` | Check internet connection; make sure you're on Python 3.10–3.13 |
+| `Cannot delete dist\CodeTeacher` | Pause Dropbox sync or close Explorer windows in that folder |
+| `Frontend build failed` | Run `cd frontend && npm install` manually first |
 
 ---
 

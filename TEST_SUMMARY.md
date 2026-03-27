@@ -2,9 +2,9 @@
 
 ## Latest Update ✅
 
-Date: 2026-02-10
-Features: Multi-line range selection, resizable chat panel, quick action buttons
-Previous: User-configurable model selection, frontier model updates
+Date: 2026-03-27
+Features: Build script robustness — Python version auto-detection (3.10–3.13), Dropbox lock handling, pip error checking
+Previous: Multi-line range selection, resizable chat panel, quick action buttons
 
 ## Test Results
 
@@ -70,25 +70,31 @@ Backend test suites:
 - [x] `handleSend` accepts optional `overrideMessage` for quick actions
 - [x] Chat context uses `selectedRange` when available
 
+### Build Script Robustness ✅
+- [x] `build.bat` auto-detects Python 3.10–3.13 via Windows `py` launcher (tries 3.13, 3.12, 3.11, 3.10 in order)
+- [x] Rejects Python 3.14+ with clear error (missing pre-built wheels for pydantic-core, etc.)
+- [x] Falls back to `python` on PATH with version validation if `py` launcher unavailable
+- [x] Pre-cleans `dist\CodeTeacher\` before PyInstaller with 3 retries and 3s waits (handles Dropbox file locks)
+- [x] Validates `pip install` exit codes — fails fast instead of silently continuing with missing deps
+- [x] Build steps renumbered from 4 to 5 (new step 4: clean previous build)
+
 ### Previous: Model Selection ✅
 - [x] OpenRouterService accepts model parameter with default fallback
 - [x] 5 frontier models configured (Claude Opus 4.6, GPT-5.2, GPT-5.3 Codex, Gemini 3.0 Pro/Flash)
 - [x] Custom model support with persistent storage
 - [x] Reasoning effort for supported models
 
-## Files Changed (Multi-line / Resizable Chat / Quick Actions)
+## Files Changed (Build Script Robustness)
 
-### Frontend only (4 files modified, 0 backend changes)
-1. `frontend/src/store/codeStore.ts` - Added `SelectedRange` interface, `selectedRange` state, `setSelectedRange` action
-2. `frontend/src/components/code/CodeEditor.tsx` - Multi-line selection (mouseup handler, range decorations, RangeExplainRequest)
-3. `frontend/src/components/explanation/ExplanationPanel.tsx` - Range-aware header, vertical Allotment split (explanation | chat)
-4. `frontend/src/components/chat/ChatBox.tsx` - Flex layout, quick action buttons, range-aware chat context
+### Build script (1 file modified)
+1. `build.bat` - Python version auto-detection, Dropbox pre-clean with retry, pip error checking
 
-### Documentation
-1. `README.md` - Updated features, usage guide, roadmap
-2. `CLAUDE.md` - Updated key patterns and architecture notes
-3. `SYSTEM_OVERVIEW.md` - Updated diagrams and summary
+### Documentation (5 files updated)
+1. `README.md` - Python version badge, build details, troubleshooting for 3.14+ and Dropbox locks
+2. `CLAUDE.md` - Updated Python version range, build script description
+3. `DEPLOYMENT_GUIDE.md` - Python version guidance, build troubleshooting table
 4. `TEST_SUMMARY.md` - This file
+5. `SYSTEM_OVERVIEW.md` - No changes needed (UI/feature focused)
 
 ## Production Readiness
 
@@ -128,5 +134,5 @@ Backend test suites:
 
 ---
 
-**Last Updated:** 2026-02-10
+**Last Updated:** 2026-03-27
 **Status:** ✅ APPROVED FOR PRODUCTION

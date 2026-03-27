@@ -2,7 +2,7 @@
 
 An educational code explanation tool powered by AI that helps developers learn and understand code through interactive line-by-line explanations, architectural analysis, and contextual chat.
 
-![CodeTeacher](https://img.shields.io/badge/AI-Powered-blue) ![Python](https://img.shields.io/badge/Python-3.11+-green) ![React](https://img.shields.io/badge/React-18+-61dafb) ![TypeScript](https://img.shields.io/badge/TypeScript-5+-3178c6)
+![CodeTeacher](https://img.shields.io/badge/AI-Powered-blue) ![Python](https://img.shields.io/badge/Python-3.10--3.13-green) ![React](https://img.shields.io/badge/React-18+-61dafb) ![TypeScript](https://img.shields.io/badge/TypeScript-5+-3178c6)
 
 ## ✨ Features
 
@@ -67,7 +67,7 @@ An educational code explanation tool powered by AI that helps developers learn a
 ### Technology Stack
 
 **Backend:**
-- FastAPI (Python 3.11+)
+- FastAPI (Python 3.10–3.13)
 - OpenRouter API integration
 - WebSocket support for streaming
 - In-memory caching system
@@ -128,7 +128,7 @@ No Python or Node.js required.
 
 ### Option B: From Source (all platforms)
 
-**Prerequisites:** Python 3.11+, Node.js 18+, [OpenRouter API Key](https://openrouter.ai/keys)
+**Prerequisites:** Python 3.10–3.13 (3.14+ not yet supported), Node.js 18+, [OpenRouter API Key](https://openrouter.ai/keys)
 
 1. **Clone the repository:**
    ```bash
@@ -429,6 +429,11 @@ build.bat
 ```
 Builds frontend, bundles backend + frontend into a PyInstaller `--onedir` package. Output: `dist/CodeTeacher/CodeTeacher.exe` (~80 MB). Zip the `dist/CodeTeacher/` folder to distribute — no Python or Node.js required on the target machine.
 
+The build script automatically:
+- Finds Python 3.10–3.13 via the Windows `py` launcher (rejects 3.14+ which lacks pre-built wheels)
+- Pre-cleans the `dist/` folder with retries to handle Dropbox file locks
+- Validates all `pip install` steps before proceeding to PyInstaller
+
 ### API Documentation
 
 Once the backend is running, visit:
@@ -479,9 +484,19 @@ python main.py
 ### Windows-Specific Issues
 
 **"python is not recognized"**
-- Ensure Python 3.11+ is in your PATH
-- Try `python3` or `py -3` instead
+- Ensure Python 3.10–3.13 is in your PATH (3.14+ is not yet supported — see below)
+- Try `python3` or `py -3.12` instead
 - Reinstall Python and check "Add to PATH" during installation
+
+**Python 3.14+ build failures**
+- Python 3.14 is too new — key dependencies (pydantic-core, etc.) don't have pre-built wheels yet and require a Rust compiler to build from source
+- Install Python 3.12 or 3.13 alongside 3.14: `py -3.12 -m venv ...`
+- `build.bat` automatically detects compatible versions via the `py` launcher
+
+**Dropbox locks `dist/` folder during build**
+- If building inside a Dropbox-synced folder, Dropbox may lock files during the PyInstaller COLLECT stage
+- `build.bat` retries up to 3 times with 3-second waits
+- If it still fails: pause Dropbox sync, close any Explorer windows in `dist/`, or move the project outside Dropbox
 
 **"npm is not recognized"**
 - Ensure Node.js 18+ is installed and in your PATH
