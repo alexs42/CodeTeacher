@@ -61,8 +61,22 @@ echo.
 echo [3/5] Setting up Python build environment...
 cd /d "%~dp0"
 
+REM Get target Python major.minor version
+for /f "tokens=2 delims= " %%A in ('!PYTHON_CMD! --version 2^>^&1') do set "TARGET_VER=%%A"
+for /f "tokens=1,2 delims=." %%M in ("!TARGET_VER!") do set "TARGET_MM=%%M.%%N"
+
+REM If build_venv exists, check its Python matches the target version
+if exist "build_venv\Scripts\python.exe" (
+    for /f "tokens=2 delims= " %%A in ('build_venv\Scripts\python --version 2^>^&1') do set "VENV_VER=%%A"
+    for /f "tokens=1,2 delims=." %%M in ("!VENV_VER!") do set "VENV_MM=%%M.%%N"
+    if not "!VENV_MM!"=="!TARGET_MM!" (
+        echo       Existing build_venv uses Python !VENV_VER!, need !TARGET_MM! - recreating...
+        rd /s /q build_venv
+    )
+)
+
 if not exist "build_venv" (
-    echo       Creating build_venv...
+    echo       Creating build_venv with Python !TARGET_VER!...
     !PYTHON_CMD! -m venv build_venv
 )
 call build_venv\Scripts\activate
