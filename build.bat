@@ -50,6 +50,27 @@ echo.
 echo [2/5] Building frontend...
 cd /d "%~dp0frontend"
 call npm install
+
+REM Pre-clean frontend/dist to avoid EBUSY from Dropbox locks during Vite build
+if exist "dist" (
+    set "FE_CLEAN=0"
+    for /L %%i in (1,1,3) do (
+        if !FE_CLEAN! EQU 0 (
+            rd /s /q "dist" 2>nul
+            if not exist "dist" set "FE_CLEAN=1"
+            if !FE_CLEAN! EQU 0 (
+                echo       Retry %%i/3 - frontend dist locked, waiting 3s...
+                timeout /t 3 /nobreak >nul
+            )
+        )
+    )
+    if exist "dist" (
+        echo WARNING: Could not fully clean frontend\dist - Vite will retry.
+    ) else (
+        echo       Cleaned frontend dist.
+    )
+)
+
 call npm run build
 if errorlevel 1 (
     echo ERROR: Frontend build failed
