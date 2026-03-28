@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import mermaid from 'mermaid'
 import { Allotment } from 'allotment'
-import { Loader2, Sparkles, ArrowUp, ArrowDown, Brain } from 'lucide-react'
+import { Loader2, Sparkles, ArrowUp, ArrowDown, Brain, GitBranch, Microscope } from 'lucide-react'
 import { useCodeStore } from '../../store/codeStore'
+import { getFileContext, FileContextResponse, createExplanationStream } from '../../services/api'
+import { getModelById } from '../../config/models'
 import ChatBox from '../chat/ChatBox'
 import { ArchitecturePanel } from '../architecture/ArchitecturePanel'
 
@@ -69,6 +71,49 @@ export default function ExplanationPanel() {
   } = useCodeStore()
 
   const contentRef = useRef<HTMLDivElement>(null)
+  const [fileCtx, setFileCtx] = useState<FileContextResponse | null>(null)
+
+  const [isAnalyzingFile, setIsAnalyzingFile] = useState(false)
+
+  // Fetch file-specific architecture context when file changes
+  useEffect(() => {
+    if (!repoId || !currentFile || !hasArchitectureContext) {
+      setFileCtx(null)
+      return
+    }
+    getFileContext(repoId, currentFile).then(setFileCtx).catch(() => setFileCtx(null))
+  }, [repoId, currentFile, hasArchitectureContext])
+
+  const { apiKey, selectedModel } = useCodeStore()
+
+  const handleDeepAnalyze = useCallback(() => {
+    if (!apiKey || !repoId || !currentFile) return
+    setIsAnalyzingFile(true)
+    const model = getModelById(selectedModel)
+    const ws = createExplanationStream(
+      (msg) => {
+        if (msg.type === 'file_analyzed' || msg.type === 'error') {
+          setIsAnalyzingFile(false)
+          ws.close()
+          // Refresh file context after analysis
+          if (msg.type === 'file_analyzed' && repoId && currentFile) {
+            getFileContext(repoId, currentFile).then(setFileCtx).catch(() => {})
+          }
+        }
+      },
+      () => setIsAnalyzingFile(false)
+    )
+    ws.onopen = () => {
+      ws.send(JSON.stringify({
+        type: 'analyze_file',
+        api_key: apiKey,
+        model: selectedModel,
+        reasoning_effort: model?.reasoning?.effort,
+        repo_id: repoId,
+        file_path: currentFile,
+      }))
+    }
+  }, [apiKey, repoId, currentFile, selectedModel])
 
   // Get the selected line(s) content
   const lines = fileContent?.split('\n') || []
@@ -247,6 +292,50 @@ export default function ExplanationPanel() {
               {selectedCodeContent?.trim() || '(empty line)'}
             </code>
           </div>
+
+          {/* Connections indicator */}
+          {fileCtx?.found && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+              <GitBranch className="w-3 h-3 text-ct-accent flex-shrink-0" />
+              <span className="text-ct-text-secondary truncate max-w-[200px]" title={fileCtx.role}>
+                {fileCtx.role}
+              </span>
+              {fileCtx.imports && fileCtx.imports.length > 0 && (
+                <>
+                  <span className="text-ct-text-secondary">|</span>
+                  <span className="text-ct-text-secondary">
+                    imports {fileCtx.imports.map(i => i.path.split('/').pop()).join(', ')}
+                  </span>
+                </>
+              )}
+              {fileCtx.imported_by && fileCtx.imported_by.length > 0 && (
+                <>
+                  <span className="text-ct-text-secondary">|</span>
+                  <span className="text-ct-text-secondary">
+                    used by {fileCtx.imported_by.map(i => i.path.split('/').pop()).join(', ')}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Deep analyze button — file not in index */}
+          {hasArchitectureContext && fileCtx && !fileCtx.found && (
+            <div className="mt-2">
+              <button
+                onClick={handleDeepAnalyze}
+                disabled={isAnalyzingFile}
+                className="flex items-center gap-1.5 text-xs text-ct-text-secondary hover:text-ct-primary transition-colors disabled:opacity-50"
+              >
+                {isAnalyzingFile ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <Microscope className="w-3 h-3" />
+                )}
+                {isAnalyzingFile ? 'Analyzing...' : 'Deep analyze this file'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -3,7 +3,7 @@ Code explanation endpoints with WebSocket streaming support.
 """
 
 import json
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from models.schemas import (
     LineExplainRequest,
     RangeExplainRequest,
@@ -191,7 +191,20 @@ async def explain_architecture(request: ArchitectureRequest):
 @router.get("/architecture-status/{repo_id}")
 async def architecture_status(repo_id: str):
     """Check if architecture analysis exists for a repository."""
-    return architecture_store.get_status(repo_id)
+    try:
+        repo_path = str(repo_manager.get_repo_path(repo_id))
+    except ValueError:
+        repo_path = None
+    return architecture_store.get_status(repo_id, repo_path=repo_path)
+
+
+@router.get("/file-context/{repo_id}")
+async def file_context(repo_id: str, file_path: str = Query(...)):
+    """Get structured architecture context for a specific file."""
+    data = architecture_store.get_file_context_data(repo_id, file_path)
+    if data is None:
+        return {"found": False}
+    return {"found": True, **data}
 
 
 @router.websocket("/stream")
@@ -242,6 +255,8 @@ async def stream_explanation(websocket: WebSocket):
                     await stream_architecture_analysis(websocket, request)
                 elif request_type == "architecture_agent":
                     await stream_architecture_agent(websocket, request)
+                elif request_type == "analyze_file":
+                    await analyze_single_file(websocket, request)
                 else:
                     await websocket.send_json({
                         "type": "error",
@@ -493,3 +508,90 @@ async def stream_architecture_agent(websocket: WebSocket, request: dict):
                 "type": "error",
                 "content": event.content,
             })
+
+
+async def analyze_single_file(websocket: WebSocket, request: dict):
+    """Analyze a single file and add it to the architecture index.
+
+    Makes 1 LLM call to determine the file's role and connections,
+    then adds the result to the architecture store's component list.
+    """
+    from models.schemas import ComponentInfo
+
+    repo_id = request.get("repo_id")
+    file_path = request.get("file_path")
+
+    if not repo_id or not file_path:
+        await websocket.send_json({
+            "type": "error",
+            "content": "repo_id and file_path are required"
+        })
+        return
+
+    # Must have existing architecture analysis to extend
+    summary = architecture_store.get(repo_id)
+    if not summary:
+        await websocket.send_json({
+            "type": "error",
+            "content": "Run architecture analysis first"
+        })
+        return
+
+    try:
+        file_data = await repo_manager.read_file(repo_id, file_path)
+        content = file_data["content"]
+        language = file_data["language"]
+
+        imports = code_parser.extract_imports(content, language)
+
+        # Truncate content for prompt
+        truncated = content[:4000] if len(content) > 4000 else content
+
+        prompt = f"""Analyze this file from a software project.
+
+**File**: {file_path}
+**Language**: {language}
+**Imports**: {', '.join(imports) if imports else 'none'}
+
+**Content**:
+```{language}
+{truncated}
+```
+
+Respond with JSON only:
+{{"role": "one sentence describing this file's responsibility", "dependencies": ["project-internal file paths this imports from"]}}
+"""
+
+        model = request.get("model", "anthropic/claude-opus-4.6")
+        reasoning_effort = request.get("reasoning_effort")
+        service = OpenRouterService(request["api_key"], model, reasoning_effort)
+        response = await service.complete(prompt, system_prompt="You are a software architect. Respond with valid JSON only.", max_tokens=500, temperature=0.3)
+
+        # Parse response
+        import re
+        json_match = re.search(r'\{.*\}', response, re.DOTALL)
+        if json_match:
+            data = json.loads(json_match.group())
+            role = data.get("role", "Unknown role")
+            deps = data.get("dependencies", [])
+        else:
+            role = "Could not determine role"
+            deps = []
+
+        # Add to existing components
+        new_component = ComponentInfo(path=file_path, role=role, dependencies=deps)
+        summary.components.append(new_component)
+        architecture_store.save(repo_id, summary)  # re-save to invalidate index
+
+        await websocket.send_json({
+            "type": "file_analyzed",
+            "file": file_path,
+            "role": role,
+            "dependencies": deps,
+        })
+
+    except Exception as e:
+        await websocket.send_json({
+            "type": "error",
+            "content": f"File analysis failed: {str(e)}"
+        })

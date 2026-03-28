@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { RefreshCw, Brain } from 'lucide-react'
+import { RefreshCw, Brain, AlertTriangle } from 'lucide-react'
 import { useCodeStore } from '../../store/codeStore'
-import { createExplanationStream, AgentStreamMessage } from '../../services/api'
+import { createExplanationStream, AgentStreamMessage, getFileContent } from '../../services/api'
 import { getModelById } from '../../config/models'
 import { PhaseTracker } from './PhaseTracker'
 import mermaid from 'mermaid'
+
+const FILE_PATH_RE = /^[\w./\\-]+\.\w{1,6}$/
 
 const PHASES = [
   { id: 'structure_scan', label: 'Structure' },
@@ -42,12 +44,33 @@ export function ArchitecturePanel() {
     isAnalyzingArchitecture, hasArchitectureContext,
     setArchitectureAnalysis, appendArchitectureAnalysis,
     setArchitecturePhase, setIsAnalyzingArchitecture,
-    setHasArchitectureContext, setActiveView,
+    setHasArchitectureContext, setActiveView, setCurrentFile,
   } = useCodeStore()
+
+  const navigateToFile = useCallback(async (filePath: string) => {
+    if (!repoId) return
+    try {
+      const data = await getFileContent(repoId, filePath)
+      setCurrentFile(data.path, data.content, data.language)
+      setActiveView('explanation')
+    } catch {
+      // File might not exist or path might be partial — ignore silently
+    }
+  }, [repoId, setCurrentFile, setActiveView])
 
   const [completedPhases, setCompletedPhases] = useState<Set<string>>(new Set())
   const [selectedFiles, setSelectedFiles] = useState<string[]>([])
+  const [isStale, setIsStale] = useState(false)
   const wsRef = useRef<WebSocket | null>(null)
+
+  // Check staleness when architecture is loaded and not analyzing
+  useEffect(() => {
+    if (!repoId || !hasArchitectureContext || isAnalyzingArchitecture) return
+    fetch(`/api/explain/architecture-status/${repoId}`)
+      .then(r => r.json())
+      .then(data => setIsStale(data.is_stale === true))
+      .catch(() => {})
+  }, [repoId, hasArchitectureContext, isAnalyzingArchitecture])
 
   const startAnalysis = useCallback(() => {
     if (!apiKey || !repoId) return
@@ -190,16 +213,39 @@ export function ArchitecturePanel() {
               code({ className, children }) {
                 const match = /language-(\w+)/.exec(className || '')
                 const lang = match ? match[1] : ''
-                const code = String(children).replace(/\n$/, '')
+                const text = String(children).replace(/\n$/, '')
 
                 if (lang === 'mermaid') {
-                  return <MermaidDiagram chart={code} />
+                  return <MermaidDiagram chart={text} />
                 }
 
+                // Inline code that looks like a file path — make clickable
+                if (!className && FILE_PATH_RE.test(text)) {
+                  return (
+                    <code
+                      className="bg-gray-800 px-1.5 py-0.5 rounded text-sm font-mono text-blue-400 cursor-pointer hover:underline"
+                      onClick={() => navigateToFile(text)}
+                      title={`Open ${text}`}
+                    >
+                      {children}
+                    </code>
+                  )
+                }
+
+                // Code block
+                if (className) {
+                  return (
+                    <pre className="bg-gray-900 rounded-lg p-3 overflow-x-auto my-2">
+                      <code className={className}>{children}</code>
+                    </pre>
+                  )
+                }
+
+                // Regular inline code
                 return (
-                  <pre className="bg-gray-900 rounded-lg p-3 overflow-x-auto my-2">
-                    <code className={className}>{children}</code>
-                  </pre>
+                  <code className="bg-gray-800 px-1.5 py-0.5 rounded text-sm font-mono">
+                    {children}
+                  </code>
                 )
               },
             }}
@@ -220,21 +266,29 @@ export function ArchitecturePanel() {
         )}
       </div>
 
-      {/* Footer with context badge and re-analyze */}
+      {/* Footer with context badge, staleness, and re-analyze */}
       {!isAnalyzingArchitecture && architectureAnalysis && (
         <div className="flex items-center justify-between px-3 py-2 border-t border-gray-700 text-xs">
-          {hasArchitectureContext && (
-            <span className="text-green-400 flex items-center gap-1">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                <polyline points="22 4 12 14.01 9 11.01"/>
-              </svg>
-              Context active — enriching explanations
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {hasArchitectureContext && (
+              <span className="text-green-400 flex items-center gap-1">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                Context active
+              </span>
+            )}
+            {isStale && (
+              <span className="text-yellow-400 flex items-center gap-1">
+                <AlertTriangle size={12} />
+                Files changed — re-analyze recommended
+              </span>
+            )}
+          </div>
           <button
-            onClick={startAnalysis}
+            onClick={() => { startAnalysis(); setIsStale(false) }}
             className="flex items-center gap-1 text-gray-400 hover:text-gray-200 transition-colors ml-auto"
           >
             <RefreshCw size={12} /> Re-analyze

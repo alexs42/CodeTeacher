@@ -3,6 +3,8 @@ In-memory store for architecture analysis results.
 Persists per repo_id so context can enrich subsequent explanations.
 """
 
+from datetime import datetime
+from pathlib import Path
 from typing import Dict, List, Optional
 
 from models.schemas import ArchitectureContextSummary
@@ -68,15 +70,60 @@ class ArchitectureStore:
         self._store.pop(repo_id, None)
         self._file_indexes.pop(repo_id, None)
 
-    def get_status(self, repo_id: str) -> dict:
-        """Get status info for a repo's analysis."""
+    def get_status(self, repo_id: str, repo_path: Optional[str] = None) -> dict:
+        """Get status info for a repo's analysis, including staleness check."""
         summary = self._store.get(repo_id)
         if not summary:
             return {"has_analysis": False}
-        return {
+
+        result = {
             "has_analysis": True,
             "timestamp": summary.timestamp,
             "component_count": len(summary.components),
+            "patterns": summary.patterns,
+            "is_stale": False,
+        }
+
+        # Check if any analyzed files have been modified since the analysis
+        if repo_path:
+            try:
+                analysis_time = datetime.fromisoformat(summary.timestamp)
+                for comp in summary.components:
+                    file_path = Path(repo_path) / comp.path
+                    if file_path.exists():
+                        mtime = datetime.fromtimestamp(file_path.stat().st_mtime)
+                        if mtime > analysis_time:
+                            result["is_stale"] = True
+                            break
+            except (ValueError, OSError):
+                pass  # If we can't check, assume not stale
+
+        return result
+
+    def get_file_context_data(self, repo_id: str, file_path: str) -> Optional[dict]:
+        """Get structured file context data for frontend display.
+
+        Returns dict with role, imports, importers, patterns — or None.
+        """
+        summary = self._store.get(repo_id)
+        if not summary:
+            return None
+
+        index = self._get_file_index(repo_id, summary)
+        norm_path = self._normalize_path(file_path)
+
+        if norm_path not in index:
+            return None
+
+        entry = index[norm_path]
+        return {
+            "file": entry["path"],
+            "role": entry["role"],
+            "imports": [
+                {"path": d, "role": index.get(self._normalize_path(d), {}).get("role")}
+                for d in entry["dependencies"]
+            ],
+            "imported_by": entry["imported_by"],
             "patterns": summary.patterns,
         }
 

@@ -93,6 +93,26 @@ export async function browseDirectory(path: string = ''): Promise<BrowseResponse
   return response.json()
 }
 
+// Architecture file context API
+export interface FileContextResponse {
+  found: boolean
+  file?: string
+  role?: string
+  imports?: { path: string; role: string | null }[]
+  imported_by?: { path: string; role: string }[]
+  patterns?: string[]
+}
+
+export async function getFileContext(
+  repoId: string,
+  filePath: string
+): Promise<FileContextResponse> {
+  const params = new URLSearchParams({ file_path: filePath })
+  const response = await fetch(`${API_BASE}/explain/file-context/${repoId}?${params}`)
+  if (!response.ok) return { found: false }
+  return response.json()
+}
+
 // File API
 export async function getFileContent(
   repoId: string,
@@ -110,7 +130,7 @@ export async function getFileContent(
 }
 
 // WebSocket for streaming explanations
-export type StreamMessageType = 'start' | 'chunk' | 'end' | 'error' | 'phase'
+export type StreamMessageType = 'start' | 'chunk' | 'end' | 'error' | 'phase' | 'file_analyzed'
 
 export interface StreamMessage {
   type: StreamMessageType
