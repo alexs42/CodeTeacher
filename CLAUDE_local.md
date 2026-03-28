@@ -37,11 +37,20 @@
 - `tailwind.config.js`: New font families (sans, display, mono), ct-surface-2, ct-warm colors
 - `index.html`: Updated Google Fonts link
 
+### Documentation + License (commit fa7f17b)
+- LICENSE: CC BY-NC 4.0 (free for non-commercial use)
+- README.md: Complete rewrite — three-tier context, auto-analysis, persistent storage, 141 tests
+- TEST_SUMMARY.md: Updated to 141 tests + all 2026-03-28 features
+- DEPLOYMENT_GUIDE.md: Updated steps 7-9 for auto-analysis and three-tier flow
+
+### Build fix (commit 6128caa)
+- `build.bat`: Pre-clean `frontend/dist/` with retry loop before `npm run build` (Dropbox EBUSY fix)
+
 ### Current State
 - **141 backend tests pass**, TypeScript compiles clean
-- Latest changes: not yet committed
+- All commits pushed to main, latest: `6128caa`
 
 ## Environment Notes
 - WSL2 Linux with Python 3.12.3 for testing — use `/tmp/ct-test-venv/` venvs
 - Windows has Python 3.14.0 + 3.13.3 (build uses 3.13 via py launcher)
-- Dropbox sync causes stale `.git/*.lock` files — `rm` + `git fetch` to fix
+- Dropbox sync causes locks on git refs, frontend/dist, and PyInstaller dist — build.bat has retry loops for all three
