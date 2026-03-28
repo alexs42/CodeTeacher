@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Sun, Moon, FolderOpen, Settings, BookOpen } from 'lucide-react'
+import { Sun, Moon, FolderOpen, Settings, BookOpen, HardDrive } from 'lucide-react'
 import { useCodeStore } from '../../store/codeStore'
 import { loadLocalRepo, loadGithubRepo } from '../../services/api'
+import FolderBrowser from './FolderBrowser'
 
 export default function Header() {
   const {
@@ -17,30 +18,38 @@ export default function Header() {
 
   const [isLoading, setIsLoading] = useState(false)
   const [showRepoInput, setShowRepoInput] = useState(false)
+  const [showBrowser, setShowBrowser] = useState(false)
   const [repoInput, setRepoInput] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  const handleLoadRepo = async () => {
-    if (!repoInput.trim()) return
+  const handleLoadRepo = async (pathOverride?: string) => {
+    const path = pathOverride || repoInput.trim()
+    if (!path) return
 
     setIsLoading(true)
     setError(null)
 
     try {
-      const isGithub = repoInput.startsWith('https://github.com') || repoInput.startsWith('github.com')
+      const isGithub = path.startsWith('https://github.com') || path.startsWith('github.com')
 
       const result = isGithub
-        ? await loadGithubRepo(repoInput, githubToken || undefined)
-        : await loadLocalRepo(repoInput)
+        ? await loadGithubRepo(path, githubToken || undefined)
+        : await loadLocalRepo(path)
 
       setRepo(result.repo_id, result.root_path, result.file_tree)
       setShowRepoInput(false)
+      setShowBrowser(false)
       setRepoInput('')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load repository')
     } finally {
       setIsLoading(false)
     }
+  }
+
+  const handleBrowseSelect = (path: string) => {
+    setShowBrowser(false)
+    handleLoadRepo(path)
   }
 
   return (
@@ -78,7 +87,14 @@ export default function Header() {
               autoFocus
             />
             <button
-              onClick={handleLoadRepo}
+              onClick={() => setShowBrowser(true)}
+              className="px-3 py-1.5 bg-ct-bg border border-ct-border rounded-lg text-sm hover:border-ct-primary transition-colors"
+              title="Browse folders"
+            >
+              <HardDrive className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => handleLoadRepo()}
               disabled={isLoading}
               className="px-3 py-1.5 bg-ct-primary text-white rounded-lg text-sm hover:opacity-90 disabled:opacity-50"
             >
@@ -135,6 +151,13 @@ export default function Header() {
           )}
         </button>
       </div>
+
+      {showBrowser && (
+        <FolderBrowser
+          onSelect={handleBrowseSelect}
+          onClose={() => setShowBrowser(false)}
+        />
+      )}
     </header>
   )
 }

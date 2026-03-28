@@ -69,6 +69,30 @@ export async function loadGithubRepo(
   return response.json()
 }
 
+// Directory browse API
+export interface DirectoryEntry {
+  name: string
+  path: string
+}
+
+export interface BrowseResponse {
+  current: string
+  parent: string | null
+  directories: DirectoryEntry[]
+}
+
+export async function browseDirectory(path: string = ''): Promise<BrowseResponse> {
+  const params = new URLSearchParams({ path })
+  const response = await fetch(`${API_BASE}/repos/browse?${params}`)
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(error.detail || 'Failed to browse directory')
+  }
+
+  return response.json()
+}
+
 // File API
 export async function getFileContent(
   repoId: string,

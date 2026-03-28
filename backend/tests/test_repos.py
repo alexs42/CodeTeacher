@@ -116,3 +116,42 @@ class TestReposEndpoint:
         """Test unloading a non-existent repository."""
         response = client.delete("/api/repos/nonexistent123")
         assert response.status_code == 404
+
+
+class TestBrowseEndpoint:
+    """Tests for /api/repos/browse endpoint."""
+
+    def test_browse_root(self, client: TestClient):
+        """Browsing with empty path returns filesystem roots."""
+        response = client.get("/api/repos/browse", params={"path": ""})
+        assert response.status_code == 200
+        data = response.json()
+        assert "directories" in data
+        assert len(data["directories"]) > 0
+        # Every entry should have name and path
+        for d in data["directories"]:
+            assert "name" in d
+            assert "path" in d
+
+    def test_browse_valid_directory(self, client: TestClient, temp_repo: str):
+        """Browsing a valid directory returns its subdirectories."""
+        response = client.get("/api/repos/browse", params={"path": temp_repo})
+        assert response.status_code == 200
+        data = response.json()
+        assert data["current"] is not None
+        assert "directories" in data
+
+    def test_browse_invalid_directory(self, client: TestClient):
+        """Browsing a non-existent path returns 400."""
+        response = client.get(
+            "/api/repos/browse",
+            params={"path": "/nonexistent/path/that/does/not/exist"}
+        )
+        assert response.status_code == 400
+
+    def test_browse_has_parent(self, client: TestClient, temp_repo: str):
+        """Browsing a nested directory returns a parent path."""
+        response = client.get("/api/repos/browse", params={"path": temp_repo})
+        assert response.status_code == 200
+        data = response.json()
+        assert data["parent"] is not None

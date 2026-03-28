@@ -2,11 +2,70 @@
 Repository management endpoints.
 """
 
-from fastapi import APIRouter, HTTPException
-from models.schemas import RepoLoadRequest, RepoLoadResponse
+import platform
+import string
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Query
+from models.schemas import (
+    RepoLoadRequest,
+    RepoLoadResponse,
+    BrowseResponse,
+    DirectoryEntry,
+)
 from services.repo_manager import repo_manager
 
 router = APIRouter()
+
+
+@router.get("/browse", response_model=BrowseResponse)
+async def browse_directory(path: str = Query(default="")):
+    """
+    Browse filesystem directories for repo selection.
+
+    If path is empty, returns filesystem roots.
+    Otherwise returns immediate subdirectories of the given path.
+    """
+    if not path.strip():
+        # Return filesystem roots
+        if platform.system() == "Windows":
+            drives = []
+            for letter in string.ascii_uppercase:
+                drive = f"{letter}:\\"
+                if Path(drive).exists():
+                    drives.append(DirectoryEntry(name=f"{letter}:", path=drive))
+            return BrowseResponse(current="", directories=drives)
+        else:
+            return BrowseResponse(current="/", parent=None, directories=[
+                DirectoryEntry(name=d.name, path=str(d))
+                for d in sorted(Path("/").iterdir())
+                if d.is_dir() and not d.name.startswith(".")
+            ])
+
+    target = Path(path).resolve()
+    if not target.exists() or not target.is_dir():
+        raise HTTPException(status_code=400, detail=f"Directory not found: {path}")
+
+    # Compute parent (None for filesystem roots)
+    parent = str(target.parent) if target.parent != target else None
+
+    try:
+        dirs = sorted(
+            [
+                DirectoryEntry(name=d.name, path=str(d))
+                for d in target.iterdir()
+                if d.is_dir() and not d.name.startswith(".")
+            ],
+            key=lambda d: d.name.lower(),
+        )
+    except PermissionError:
+        raise HTTPException(status_code=403, detail=f"Permission denied: {path}")
+
+    return BrowseResponse(
+        current=str(target),
+        parent=parent,
+        directories=dirs,
+    )
 
 
 @router.post("/load", response_model=RepoLoadResponse)

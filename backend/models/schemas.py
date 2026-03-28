@@ -34,6 +34,21 @@ class RepoLoadResponse(BaseModel):
     message: Optional[str] = None
 
 
+# ============ Directory Browse Schemas ============
+
+class DirectoryEntry(BaseModel):
+    """A single directory in a browse listing."""
+    name: str
+    path: str
+
+
+class BrowseResponse(BaseModel):
+    """Response from browsing a directory."""
+    current: str
+    parent: Optional[str] = None
+    directories: List[DirectoryEntry]
+
+
 # ============ File Schemas ============
 
 class FileContentRequest(BaseModel):
