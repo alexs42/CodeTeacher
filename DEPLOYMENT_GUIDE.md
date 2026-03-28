@@ -205,51 +205,48 @@ Start with **Claude Opus 4.6** or **Gemini 3.0 Flash** if you want to save money
 Now you need to point CodeTeacher at some code.
 
 1. Click **"Open Repository"** in the top-left
-2. Type the **full path** to any folder on your computer that has code in it. For example:
+2. Type a path, or click the **browse button** (hard drive icon) to navigate visually
+3. For example, try loading CodeTeacher itself:
    ```
    C:\CodeTeacher
    ```
-   (You can use CodeTeacher itself as a test project!)
-3. Click **"Load"**
+4. Click **"Load"**
 
-A file tree appears on the left showing all the project files.
+A file tree appears on the left. On the right, **architecture analysis starts automatically** — you'll see a 4-phase progress tracker as the AI examines your codebase.
 
-> **Tip:** You can also paste a GitHub URL like `https://github.com/someone/project` to load code from GitHub.
+> **Tip:** You can also paste a GitHub URL like `https://github.com/someone/project`.
 
----
-
-## Step 8: Get Code Explanations
-
-1. **Click a file** in the file tree on the left (e.g., `backend/main.py`)
-2. The code appears in the editor
-3. **Click any line** in the code
-4. The right panel fills with an AI-generated explanation
-
-The explanation includes:
-- **Purpose** — what the line does in plain English
-- **Token Breakdown** — what each keyword/symbol means
-- **How It Fits** — how this line connects to the code around it
-- **Diagram** — a visual diagram (when helpful)
-
-### Multi-line explanations
-
-**Click and drag** across several lines to select a range. The AI will explain the entire block as a unit.
+> **Tip:** The analysis is saved to disk (`C:\CodeTeacher\` folder). Next time you load the same project, the overview appears instantly.
 
 ---
 
-## Step 9: Analyze Architecture (optional)
+## Step 8: Explore the Three-Tier Context
 
-This feature examines your entire project and creates an architecture overview.
+CodeTeacher shows you progressively more detail as you drill into the code:
 
-1. In the chat panel (bottom-right), click the **"Analyze architecture"** button
-2. Watch the 4-phase progress tracker:
-   - Phase 1: Scans file structure (instant)
-   - Phase 2: AI picks the most important files
-   - Phase 3: AI analyzes relationships between components
-   - Phase 4: AI writes the overview with diagrams
-3. Read the generated overview with architecture diagrams
+### Tier 1: Repository Overview (automatic)
 
-**Bonus:** After this analysis, all your line explanations become smarter — the AI now knows how every file fits into the project.
+After loading, the right panel shows:
+- **Architecture overview** with component descriptions and relationships
+- **Mermaid diagrams** showing how parts connect
+- **Clickable file names** that navigate directly to files in the editor
+- A progress tracker while analysis is running
+
+### Tier 2: File Summary
+
+1. **Click a file** in the file tree (e.g., `backend/main.py`)
+2. The right panel shows an AI-generated **file summary**: purpose, role in the project, key components, connections to other files, and concepts to learn
+3. **Clickable connection badges** let you navigate to imported/importing files
+
+### Tier 3: Line Explanation
+
+1. **Click any line** in the code editor
+2. The right panel shows a detailed explanation enriched with both repo and file context
+3. Includes purpose, token breakdown, how it fits, and diagrams
+
+**Click and drag** across several lines to select a range — the AI explains the entire block as a unit.
+
+Use the **breadcrumb bar** (`repo > file > line`) at the top of the right panel to navigate back to any level.
 
 ---
 
@@ -360,5 +357,5 @@ A: No. CodeTeacher uses OpenRouter as a unified gateway. OpenRouter supports all
 
 The interface has three main areas:
 - **Left:** File tree and code editor — browse files and click lines
-- **Top-right:** AI explanation panel — shows the explanation for the selected line
+- **Top-right:** Context panel — shows repo overview, file summary, or line explanation depending on what you've selected (breadcrumb navigation at the top)
 - **Bottom-right:** Chat panel — ask follow-up questions about the code
