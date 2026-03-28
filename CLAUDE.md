@@ -68,16 +68,17 @@ Frontend (React/TypeScript)              Backend (FastAPI/Python)
 │                                         ├── run_app.py (PyInstaller entry point)
 ├── components/                           ├── routers/
 │   ├── code/CodeEditor.tsx              │   ├── repos.py   POST /api/repos/load
-│   ├── explanation/ExplanationPanel.tsx  │   ├── files.py   GET /api/files/content
-│   │   (tabs: Explanation | Architecture)│   ├── explain.py /api/explain/* + WS
-│   ├── architecture/                     │   └── chat.py    /api/chat/stream
-│   │   ├── ArchitecturePanel.tsx         ├── services/
-│   │   └── PhaseTracker.tsx             │   ├── openrouter.py (AI API + prompts)
+│   ├── context/ContextPanel.tsx         │   ├── files.py   GET /api/files/content
+│   │   ├── RepoOverview.tsx (tier 1)    │   ├── explain.py /api/explain/* + WS
+│   │   ├── FileSummary.tsx  (tier 2)    │   └── chat.py    /api/chat/stream
+│   │   └── LineExplanation.tsx (tier 3) ├── services/
+│   ├── architecture/PhaseTracker.tsx    │   ├── openrouter.py (AI API + prompts)
 │   ├── chat/ChatBox.tsx                 │   ├── repo_manager.py (Git/local)
 │   └── settings/SettingsModal.tsx       │   ├── code_parser.py (context + imports)
-├── store/codeStore.ts (Zustand)         │   ├── explanation_cache.py (LRU)
-├── services/api.ts (HTTP/WebSocket)     │   ├── architecture_agent.py (4-phase)
-└── config/models.ts (AI models)         │   └── architecture_store.py (context)
+├── hooks/useArchitectureAnalysis.ts     │   ├── explanation_cache.py (LRU)
+├── store/codeStore.ts (Zustand)         │   ├── architecture_agent.py (4-phase)
+├── services/api.ts (HTTP/WebSocket)     │   ├── architecture_store.py (context+disk)
+└── config/models.ts (AI models)         │   └── persistent_store.py (disk cache)
                                           └── models/schemas.py (Pydantic)
 ```
 
@@ -98,7 +99,11 @@ Frontend (React/TypeScript)              Backend (FastAPI/Python)
   - Context block stored in `architecture_store` (in-memory, keyed by repo_id), auto-injected into subsequent line/range explanation prompts
   - **File-specific context**: `architecture_store.get_file_context()` builds a path-indexed component map with reverse deps. Line explanations get targeted context (file role, imports, importers) instead of generic overview. Falls back to cross-referencing imports for files not in the 8-15 key file set.
 - **Folder browser**: `GET /api/repos/browse` endpoint lists filesystem directories. `FolderBrowser.tsx` modal lets users navigate and select folders visually instead of typing paths.
-- **Resizable panels:** Allotment splits — horizontal in `App.tsx` (editor | explanation), vertical in `ExplanationPanel.tsx` (explanation | chat)
+- **Three-tier context display**: ContextPanel replaces ExplanationPanel with breadcrumb navigation (repo > file > line). Tier 1: RepoOverview (auto-analysis + cached architecture). Tier 2: FileSummary (streamed file summary with connections). Tier 3: LineExplanation (line-level explanation with repo+file context). Uses `useArchitectureAnalysis` hook for shared analysis logic.
+- **Persistent storage** (`persistent_store.py`): Analysis cached to disk at `C:\CodeTeacher\` (Windows) or `~/.codeteacher/` (Linux/Mac). Per-repo directories keyed by path hash. Architecture analysis + file summaries survive server restarts. `architecture_store.py` writes through to disk on save.
+- **Auto-analysis on repo load**: Frontend auto-triggers architecture analysis when a repo is loaded (if no cached analysis exists). If cached, loads instantly. `RepoLoadResponse.has_cached_analysis` tells the frontend which path to take.
+- **File summaries**: WS type `file_summary` streams educational file summaries (purpose, role, key components, connections). Cached persistently by content hash.
+- **Resizable panels:** Allotment splits — horizontal in `App.tsx` (editor | context), vertical in `ContextPanel.tsx` (content | chat)
 - **Production mode:** `IS_PRODUCTION = getattr(sys, 'frozen', False)` — when running as PyInstaller bundle, FastAPI serves frontend static files from `frontend_dist/`, CORS is disabled (same-origin), and a catch-all SPA route serves `index.html`
 - **Vite proxy:** `/api` routes proxied to `:8000` in development
 - **WebSocket URL:** `api.ts` derives WebSocket URL from `window.location.host` (works for both dev proxy and production same-origin)
@@ -112,19 +117,22 @@ Frontend (React/TypeScript)              Backend (FastAPI/Python)
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
 | `/api/repos/browse` | GET | Browse filesystem directories for repo selection |
-| `/api/repos/load` | POST | Load local or GitHub repository |
+| `/api/repos/load` | POST | Load repository (returns `has_cached_analysis`) |
 | `/api/files/content` | GET | Get file content with language detection |
 | `/api/files/tree` | GET | Get repository file tree |
 | `/api/explain/line` | POST | Explain single line |
 | `/api/explain/range` | POST | Explain code range |
 | `/api/explain/architecture` | POST | Legacy single-pass architecture analysis |
-| `/api/explain/architecture-status/{repo_id}` | GET | Check if architecture analysis exists |
-| `/api/explain/stream` | WS | Streaming explanations (line, range, architecture, architecture_agent) |
+| `/api/explain/architecture-status/{repo_id}` | GET | Check if architecture analysis exists + staleness |
+| `/api/explain/architecture-content/{repo_id}` | GET | Get cached architecture overview markdown |
+| `/api/explain/file-context/{repo_id}` | GET | Get file-specific architecture context |
+| `/api/explain/file-summary/{repo_id}` | GET | Get cached file summary |
+| `/api/explain/stream` | WS | Streaming (line, range, architecture, architecture_agent, file_summary, analyze_file) |
 | `/api/chat/stream` | WS | Streaming chat responses |
 
 ## Testing
 
-Backend tests use pytest with async support (125 tests). Test files follow `test_*.py` pattern in `backend/tests/`.
+Backend tests use pytest with async support (141 tests). Test files follow `test_*.py` pattern in `backend/tests/`.
 
 Frontend tests use vitest (21 tests in `frontend/src/config/models.test.ts`). Note: vitest may timeout under WSL2 due to worker fork issues — this is an environment issue, not a code issue.
 

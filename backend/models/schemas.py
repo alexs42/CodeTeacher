@@ -32,6 +32,7 @@ class RepoLoadResponse(BaseModel):
     file_tree: FileNode
     file_count: int
     message: Optional[str] = None
+    has_cached_analysis: bool = False
 
 
 # ============ Directory Browse Schemas ============

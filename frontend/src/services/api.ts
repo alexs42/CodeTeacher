@@ -22,6 +22,7 @@ export interface RepoLoadResponse {
   file_tree: FileNode
   file_count: number
   message?: string
+  has_cached_analysis?: boolean
 }
 
 export interface FileContentResponse {
@@ -254,4 +255,44 @@ export interface ChatStreamRequest {
   line_range?: [number, number]
   message: string
   history: { role: 'user' | 'assistant'; content: string }[]
+}
+
+// Architecture content API (for loading cached analysis)
+export interface ArchitectureContentResponse {
+  has_analysis: boolean
+  content: string
+  component_count: number
+  patterns: string[]
+  timestamp?: string
+}
+
+export async function getArchitectureContent(repoId: string): Promise<ArchitectureContentResponse> {
+  try {
+    const response = await fetch(`${API_BASE}/explain/architecture-content/${repoId}`)
+    if (!response.ok) return { has_analysis: false, content: '', component_count: 0, patterns: [] }
+    return response.json()
+  } catch {
+    return { has_analysis: false, content: '', component_count: 0, patterns: [] }
+  }
+}
+
+// File summary API
+export interface FileSummaryRequest {
+  type: 'file_summary'
+  api_key: string
+  model: string
+  reasoning_effort?: string
+  repo_id: string
+  file_path: string
+}
+
+export async function getFileSummary(repoId: string, filePath: string): Promise<{ found: boolean; summary_md?: string }> {
+  try {
+    const params = new URLSearchParams({ file_path: filePath })
+    const response = await fetch(`${API_BASE}/explain/file-summary/${repoId}?${params}`)
+    if (!response.ok) return { found: false }
+    return response.json()
+  } catch {
+    return { found: false }
+  }
 }

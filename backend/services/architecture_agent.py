@@ -198,7 +198,7 @@ class ArchitectureAgent:
                 context_block=context_block,
                 timestamp=datetime.now(timezone.utc).isoformat(),
             )
-            architecture_store.save(self.repo_id, summary)
+            architecture_store.save(self.repo_id, summary, display_md=display_analysis)
 
             yield AgentEvent(type="phase", phase="synthesis", status="complete",
                              detail="Architecture analysis complete.")

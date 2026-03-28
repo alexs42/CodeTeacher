@@ -15,9 +15,13 @@ from services.openrouter import (
     LINE_EXPLAIN_TEMPLATE,
     LINE_EXPLAIN_CONTEXT_PREFIX,
     FILE_CONTEXT_PREFIX,
+    FILE_SUMMARY_SYSTEM,
+    FILE_SUMMARY_TEMPLATE,
+    FILE_SUMMARY_CONTEXT_PREFIX,
     ARCHITECTURE_SYSTEM,
     ARCHITECTURE_TEMPLATE,
 )
+from services.persistent_store import persistent_store
 from services.repo_manager import repo_manager
 from services.code_parser import code_parser
 from services.explanation_cache import explanation_cache
@@ -198,6 +202,21 @@ async def architecture_status(repo_id: str):
     return architecture_store.get_status(repo_id, repo_path=repo_path)
 
 
+@router.get("/architecture-content/{repo_id}")
+async def architecture_content(repo_id: str):
+    """Get the full rendered architecture overview markdown."""
+    display_md = architecture_store.get_display_md(repo_id)
+    has_analysis = architecture_store.has_analysis(repo_id)
+    status = architecture_store.get_status(repo_id)
+    return {
+        "has_analysis": has_analysis,
+        "content": display_md or "",
+        "component_count": status.get("component_count", 0),
+        "patterns": status.get("patterns", []),
+        "timestamp": status.get("timestamp"),
+    }
+
+
 @router.get("/file-context/{repo_id}")
 async def file_context(repo_id: str, file_path: str = Query(...)):
     """Get structured architecture context for a specific file."""
@@ -205,6 +224,18 @@ async def file_context(repo_id: str, file_path: str = Query(...)):
     if data is None:
         return {"found": False}
     return {"found": True, **data}
+
+
+@router.get("/file-summary/{repo_id}")
+async def get_file_summary(repo_id: str, file_path: str = Query(...)):
+    """Get cached file summary. Returns {found: false} if not cached."""
+    repo_path = persistent_store.get_repo_path(repo_id)
+    if not repo_path:
+        return {"found": False}
+    summary = persistent_store.load_file_summary(repo_path, file_path)
+    if summary is None:
+        return {"found": False}
+    return {"found": True, **summary}
 
 
 @router.websocket("/stream")
@@ -257,6 +288,8 @@ async def stream_explanation(websocket: WebSocket):
                     await stream_architecture_agent(websocket, request)
                 elif request_type == "analyze_file":
                     await analyze_single_file(websocket, request)
+                elif request_type == "file_summary":
+                    await stream_file_summary(websocket, request)
                 else:
                     await websocket.send_json({
                         "type": "error",
@@ -298,7 +331,7 @@ async def stream_line_explanation(websocket: WebSocket, request: dict):
         }
     })
 
-    # Build prompt with file-specific or generic architecture context
+    # Build prompt with layered context: repo → file summary → file architecture
     prompt = ""
     file_context = architecture_store.get_file_context(
         request["repo_id"], request["file_path"],
@@ -310,6 +343,17 @@ async def stream_line_explanation(websocket: WebSocket, request: dict):
         context_block = architecture_store.get_context_block(request["repo_id"])
         if context_block:
             prompt += LINE_EXPLAIN_CONTEXT_PREFIX.format(context_block=context_block)
+
+    # Add file summary context if available (three-tier enrichment)
+    repo_path = persistent_store.get_repo_path(request["repo_id"])
+    if repo_path:
+        cached_summary = persistent_store.load_file_summary(repo_path, request["file_path"])
+        if cached_summary and cached_summary.get("summary_md"):
+            # Use first 500 words of summary as context
+            words = cached_summary["summary_md"].split()[:500]
+            prompt += FILE_SUMMARY_CONTEXT_PREFIX.format(
+                file_summary=" ".join(words)
+            )
 
     prompt += LINE_EXPLAIN_TEMPLATE.format(
         filename=request["file_path"],
@@ -594,4 +638,112 @@ Respond with JSON only:
         await websocket.send_json({
             "type": "error",
             "content": f"File analysis failed: {str(e)}"
+        })
+
+
+async def stream_file_summary(websocket: WebSocket, request: dict):
+    """Stream an educational file summary.
+
+    Checks cache first, then generates via LLM if not cached.
+    Persists the result for future requests.
+    """
+    repo_id = request.get("repo_id")
+    file_path = request.get("file_path")
+
+    if not repo_id or not file_path:
+        await websocket.send_json({
+            "type": "error",
+            "content": "repo_id and file_path are required"
+        })
+        return
+
+    # Check disk cache first
+    repo_path = persistent_store.get_repo_path(repo_id)
+    if repo_path:
+        import hashlib
+        cached = persistent_store.load_file_summary(repo_path, file_path)
+        if cached:
+            # Verify content hasn't changed
+            try:
+                file_data = await repo_manager.read_file(repo_id, file_path)
+                content_hash = hashlib.md5(file_data["content"].encode()).hexdigest()
+                if cached.get("content_hash") == content_hash:
+                    # Send cached summary as a single chunk
+                    await websocket.send_json({"type": "start"})
+                    await websocket.send_json({
+                        "type": "chunk",
+                        "content": cached["summary_md"]
+                    })
+                    await websocket.send_json({"type": "end"})
+                    return
+            except Exception:
+                pass
+
+    try:
+        file_data = await repo_manager.read_file(repo_id, file_path)
+        content = file_data["content"]
+        language = file_data["language"]
+        line_count = file_data["line_count"]
+
+        # Build architecture context string if available
+        arch_context = ""
+        file_ctx = architecture_store.get_file_context(
+            repo_id, file_path, file_content=content, language=language
+        )
+        if file_ctx:
+            arch_context = f"**Architecture context:**\n{file_ctx}"
+        else:
+            ctx_block = architecture_store.get_context_block(repo_id)
+            if ctx_block:
+                arch_context = f"**Project context:**\n{ctx_block[:500]}"
+
+        # Detect framework from architecture patterns
+        summary = architecture_store.get(repo_id)
+        framework = ", ".join(summary.patterns) if summary and summary.patterns else "general"
+
+        # Truncate content for prompt
+        truncated = content if len(content) <= 6000 else (
+            content[:3000] + "\n\n... [truncated] ...\n\n" + content[-2000:]
+        )
+
+        prompt = FILE_SUMMARY_TEMPLATE.format(
+            framework=framework,
+            file_path=file_path,
+            language=language,
+            line_count=line_count,
+            arch_context=arch_context,
+            content=truncated,
+        )
+
+        model = request.get("model", "anthropic/claude-opus-4.6")
+        reasoning_effort = request.get("reasoning_effort")
+        service = OpenRouterService(request["api_key"], model, reasoning_effort)
+
+        await websocket.send_json({"type": "start"})
+
+        full_response = ""
+        async for chunk in service.stream_completion(
+            prompt, FILE_SUMMARY_SYSTEM, max_tokens=3000, temperature=0.4
+        ):
+            full_response += chunk
+            await websocket.send_json({"type": "chunk", "content": chunk})
+
+        await websocket.send_json({"type": "end"})
+
+        # Persist the summary
+        if repo_path:
+            import hashlib
+            content_hash = hashlib.md5(content.encode()).hexdigest()
+            persistent_store.save_file_summary(repo_path, file_path, {
+                "summary_md": full_response,
+                "content_hash": content_hash,
+                "file_path": file_path,
+                "language": language,
+                "line_count": line_count,
+            })
+
+    except Exception as e:
+        await websocket.send_json({
+            "type": "error",
+            "content": f"File summary failed: {str(e)}"
         })

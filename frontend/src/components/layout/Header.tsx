@@ -14,6 +14,7 @@ export default function Header() {
     apiKey,
     githubToken,
     setShowSettingsModal,
+    setHasCachedAnalysis,
   } = useCodeStore()
 
   const [isLoading, setIsLoading] = useState(false)
@@ -37,6 +38,9 @@ export default function Header() {
         : await loadLocalRepo(path)
 
       setRepo(result.repo_id, result.root_path, result.file_tree)
+      if (result.has_cached_analysis) {
+        setHasCachedAnalysis(true)
+      }
       setShowRepoInput(false)
       setShowBrowser(false)
       setRepoInput('')
@@ -53,11 +57,12 @@ export default function Header() {
   }
 
   return (
-    <header className="h-14 bg-ct-surface border-b border-ct-border flex items-center px-4 gap-4">
+    <header className="flex-shrink-0">
+      <div className="h-14 bg-ct-surface flex items-center px-4 gap-4">
       {/* Logo */}
       <div className="flex items-center gap-2">
-        <BookOpen className="w-6 h-6 text-ct-primary" />
-        <span className="text-lg font-semibold">CodeTeacher</span>
+        <BookOpen className="w-6 h-6 text-ct-warm" />
+        <span className="text-lg font-display font-bold tracking-tight">CodeTeacher</span>
       </div>
 
       {/* Repo info or load button */}
@@ -158,6 +163,8 @@ export default function Header() {
           onClose={() => setShowBrowser(false)}
         />
       )}
+      </div>
+      <div className="header-glow" />
     </header>
   )
 }

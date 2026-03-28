@@ -1,4 +1,4 @@
-import { CheckCircle, Circle, Loader2 } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 
 interface Phase {
   id: string
@@ -14,29 +14,39 @@ interface PhaseTrackerProps {
 
 export function PhaseTracker({ phases, currentPhase, completedPhases }: PhaseTrackerProps) {
   return (
-    <div className="flex items-center gap-1 px-3 py-2 overflow-x-auto text-xs">
+    <div className="flex items-center gap-0 px-4 py-3 overflow-x-auto text-xs">
       {phases.map((phase, i) => {
         const isCompleted = completedPhases.has(phase.id)
         const isCurrent = phase.id === currentPhase
-        const isPending = !isCompleted && !isCurrent
-
         return (
-          <div key={phase.id} className="flex items-center gap-1 shrink-0">
+          <div key={phase.id} className="flex items-center shrink-0">
+            {/* Connector line */}
             {i > 0 && (
-              <div className={`w-4 h-px ${isCompleted || isCurrent ? 'bg-blue-400' : 'bg-gray-600'}`} />
+              <div className={`w-8 h-px transition-colors duration-500 ${
+                isCompleted || isCurrent ? 'bg-ct-primary' : 'bg-ct-border'
+              }`} />
             )}
-            <div className="flex items-center gap-1">
-              {isCompleted && <CheckCircle size={14} className="text-green-400 shrink-0" />}
-              {isCurrent && <Loader2 size={14} className="text-blue-400 animate-spin shrink-0" />}
-              {isPending && <Circle size={14} className="text-gray-600 shrink-0" />}
-              <span className={`whitespace-nowrap ${
-                isCompleted ? 'text-green-400' :
-                isCurrent ? 'text-blue-400 font-medium' :
-                'text-gray-500'
-              }`}>
-                {phase.label}
-              </span>
+
+            {/* Dot */}
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${
+              isCompleted
+                ? 'bg-ct-accent/20 border-2 border-ct-accent'
+                : isCurrent
+                  ? 'bg-ct-primary/20 border-2 border-ct-primary phase-active'
+                  : 'bg-ct-surface border-2 border-ct-border'
+            }`}>
+              {isCompleted && <Check size={12} className="text-ct-accent" />}
+              {isCurrent && <Loader2 size={12} className="text-ct-primary animate-spin" />}
             </div>
+
+            {/* Label */}
+            <span className={`ml-1.5 mr-1 whitespace-nowrap transition-colors ${
+              isCompleted ? 'text-ct-accent' :
+              isCurrent ? 'text-ct-primary font-medium' :
+              'text-ct-text-secondary'
+            }`}>
+              {phase.label}
+            </span>
           </div>
         )
       })}

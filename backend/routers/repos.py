@@ -14,6 +14,8 @@ from models.schemas import (
     DirectoryEntry,
 )
 from services.repo_manager import repo_manager
+from services.persistent_store import persistent_store
+from services.architecture_store import architecture_store
 
 router = APIRouter()
 
@@ -85,28 +87,31 @@ async def load_repository(request: RepoLoadRequest):
     try:
         if request.path:
             result = await repo_manager.load_local(request.path)
-            return RepoLoadResponse(
-                success=True,
-                repo_id=result["repo_id"],
-                root_path=result["root_path"],
-                file_tree=result["file_tree"],
-                file_count=result["file_count"],
-                message=f"Loaded local repository with {result['file_count']} files",
-            )
-
-        else:  # github_url
+        else:
             result = await repo_manager.clone_github(
                 request.github_url,
                 request.github_token
             )
-            return RepoLoadResponse(
-                success=True,
-                repo_id=result["repo_id"],
-                root_path=result["root_path"],
-                file_tree=result["file_tree"],
-                file_count=result["file_count"],
-                message=f"Cloned GitHub repository with {result['file_count']} files",
-            )
+
+        repo_id = result["repo_id"]
+        root_path = result["root_path"]
+
+        # Register with persistent store and check for cached analysis
+        persistent_store.register_repo(repo_id, root_path)
+        has_cached = persistent_store.has_architecture(root_path)
+        if has_cached:
+            architecture_store.load_from_disk(repo_id, root_path)
+
+        source = "local" if request.path else "GitHub"
+        return RepoLoadResponse(
+            success=True,
+            repo_id=repo_id,
+            root_path=root_path,
+            file_tree=result["file_tree"],
+            file_count=result["file_count"],
+            message=f"Loaded {source} repository with {result['file_count']} files",
+            has_cached_analysis=has_cached,
+        )
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

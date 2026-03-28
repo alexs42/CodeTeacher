@@ -374,3 +374,45 @@ Use this context to explain how the selected code connects to the broader codeba
 ---
 
 """
+
+# --- File Summary Prompts ---
+
+FILE_SUMMARY_SYSTEM = """You are CodeTeacher, an expert at explaining code to students learning software development. Generate a clear, educational file summary that helps a student understand what this file does, why it exists, and how it connects to the rest of the project."""
+
+FILE_SUMMARY_TEMPLATE = """Analyze this file from a {framework} project and provide a student-friendly summary.
+
+**File**: `{file_path}`
+**Language**: {language}
+**Lines**: {line_count}
+
+{arch_context}
+
+**File content**:
+```{language}
+{content}
+```
+
+Write a clear summary with these sections:
+
+## Purpose
+What does this file do? Why does it exist in this project? (2-3 sentences)
+
+## Role in Architecture
+How does this file fit into the overall project? What layer/pattern does it belong to?
+
+## Key Components
+List the main functions, classes, or exports with one-line descriptions.
+
+## Connections
+What does this file depend on? What depends on it? How does data flow through it?
+
+## What to Learn Here
+What programming concepts or patterns can a student learn from studying this file?
+"""
+
+FILE_SUMMARY_CONTEXT_PREFIX = """**File Summary Context:**
+{file_summary}
+
+---
+
+"""

@@ -4,7 +4,7 @@ import 'allotment/dist/style.css'
 import { useCodeStore } from './store/codeStore'
 import Header from './components/layout/Header'
 import CodePanel from './components/code/CodePanel'
-import ExplanationPanel from './components/explanation/ExplanationPanel'
+import ContextPanel from './components/context/ContextPanel'
 import SetupModal from './components/setup/SetupModal'
 import SettingsModal from './components/settings/SettingsModal'
 import './styles/theme.css'
@@ -34,7 +34,7 @@ function App() {
             <CodePanel />
           </Allotment.Pane>
           <Allotment.Pane minSize={300}>
-            <ExplanationPanel />
+            <ContextPanel />
           </Allotment.Pane>
         </Allotment>
       </div>

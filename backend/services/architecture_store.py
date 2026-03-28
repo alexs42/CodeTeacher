@@ -1,27 +1,64 @@
 """
 In-memory store for architecture analysis results.
 Persists per repo_id so context can enrich subsequent explanations.
+Optionally writes through to disk via PersistentStore.
 """
 
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from models.schemas import ArchitectureContextSummary
 from services.code_parser import code_parser
+
+if TYPE_CHECKING:
+    from services.persistent_store import PersistentStore
 
 
 class ArchitectureStore:
     """Stores architecture analysis results per repository."""
 
-    def __init__(self):
+    def __init__(self, persistent: Optional["PersistentStore"] = None):
         self._store: Dict[str, ArchitectureContextSummary] = {}
+        self._display_md: Dict[str, str] = {}  # repo_id -> rendered markdown
         self._file_indexes: Dict[str, dict] = {}
+        self._persistent = persistent
 
-    def save(self, repo_id: str, summary: ArchitectureContextSummary) -> None:
+    def save(self, repo_id: str, summary: ArchitectureContextSummary,
+             display_md: Optional[str] = None) -> None:
         """Save or overwrite architecture analysis for a repo."""
         self._store[repo_id] = summary
+        if display_md is not None:
+            self._display_md[repo_id] = display_md
         self._file_indexes.pop(repo_id, None)  # invalidate cached index
+
+        # Write through to disk
+        if self._persistent:
+            repo_path = self._persistent.get_repo_path(repo_id)
+            if repo_path:
+                self._persistent.save_architecture(
+                    repo_path, summary,
+                    display_md or self._display_md.get(repo_id, ""),
+                )
+
+    def load_from_disk(self, repo_id: str, repo_path: str) -> bool:
+        """Hydrate in-memory store from disk cache. Returns True if found."""
+        if not self._persistent:
+            return False
+        result = self._persistent.load_architecture(repo_path)
+        if result is None:
+            return False
+        summary, display_md = result
+        # Update repo_id to match current session
+        summary.repo_id = repo_id
+        self._store[repo_id] = summary
+        self._display_md[repo_id] = display_md
+        self._file_indexes.pop(repo_id, None)
+        return True
+
+    def get_display_md(self, repo_id: str) -> Optional[str]:
+        """Get the rendered markdown overview for display."""
+        return self._display_md.get(repo_id)
 
     def get(self, repo_id: str) -> Optional[ArchitectureContextSummary]:
         """Get the full architecture summary for a repo."""
@@ -261,5 +298,9 @@ class ArchitectureStore:
         return "\n".join(lines)
 
 
-# Global instance
-architecture_store = ArchitectureStore()
+# Global instance — wired to persistent store for disk caching
+def _create_store() -> ArchitectureStore:
+    from services.persistent_store import persistent_store
+    return ArchitectureStore(persistent=persistent_store)
+
+architecture_store = _create_store()

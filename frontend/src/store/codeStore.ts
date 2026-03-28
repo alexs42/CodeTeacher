@@ -84,6 +84,19 @@ interface CodeStore {
   setHasArchitectureContext: (has: boolean) => void
   setActiveView: (view: 'explanation' | 'architecture') => void
 
+  // File summary state (tier 2)
+  fileSummary: string | null
+  isGeneratingFileSummary: boolean
+  setFileSummary: (text: string | null) => void
+  appendFileSummary: (chunk: string) => void
+  setIsGeneratingFileSummary: (loading: boolean) => void
+
+  // Auto-analysis
+  autoAnalysisTriggered: boolean
+  setAutoAnalysisTriggered: (triggered: boolean) => void
+  hasCachedAnalysis: boolean
+  setHasCachedAnalysis: (has: boolean) => void
+
   // UI state
   isDarkMode: boolean
   toggleDarkMode: () => void
@@ -134,6 +147,9 @@ export const useCodeStore = create<CodeStore>()(
         selectedLine: null,
         selectedRange: null,
         explanation: null,
+        fileSummary: null,
+        isGeneratingFileSummary: false,
+        autoAnalysisTriggered: false,
       }),
       clearRepo: () => set({
         repoId: null,
@@ -150,6 +166,10 @@ export const useCodeStore = create<CodeStore>()(
         isAnalyzingArchitecture: false,
         hasArchitectureContext: false,
         activeView: 'explanation',
+        fileSummary: null,
+        isGeneratingFileSummary: false,
+        autoAnalysisTriggered: false,
+        hasCachedAnalysis: false,
       }),
 
       // File state
@@ -163,6 +183,8 @@ export const useCodeStore = create<CodeStore>()(
         selectedLine: null,
         selectedRange: null,
         explanation: null,
+        fileSummary: null,
+        isGeneratingFileSummary: false,
       }),
       clearFile: () => set({
         currentFile: null,
@@ -216,6 +238,21 @@ export const useCodeStore = create<CodeStore>()(
       setIsAnalyzingArchitecture: (loading) => set({ isAnalyzingArchitecture: loading }),
       setHasArchitectureContext: (has) => set({ hasArchitectureContext: has }),
       setActiveView: (view) => set({ activeView: view }),
+
+      // File summary state
+      fileSummary: null,
+      isGeneratingFileSummary: false,
+      setFileSummary: (text) => set({ fileSummary: text }),
+      appendFileSummary: (chunk) => set((state) => ({
+        fileSummary: (state.fileSummary || '') + chunk,
+      })),
+      setIsGeneratingFileSummary: (loading) => set({ isGeneratingFileSummary: loading }),
+
+      // Auto-analysis
+      autoAnalysisTriggered: false,
+      setAutoAnalysisTriggered: (triggered) => set({ autoAnalysisTriggered: triggered }),
+      hasCachedAnalysis: false,
+      setHasCachedAnalysis: (has) => set({ hasCachedAnalysis: has }),
 
       // UI state
       isDarkMode: true,
