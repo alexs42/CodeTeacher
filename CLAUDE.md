@@ -19,7 +19,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 
 # Testing
-pytest                        # All tests (114 tests)
+pytest                        # All tests (125 tests)
 pytest tests/test_repos.py -v # Single file
 pytest --cov                  # With coverage
 ```
@@ -96,6 +96,8 @@ Frontend (React/TypeScript)              Backend (FastAPI/Python)
   - Phase 3: Deep analysis (1 LLM call) — reads files, extracts imports per language, analyzes component roles/patterns
   - Phase 4: Synthesis (1 LLM call, streamed) — produces markdown overview + condensed context block
   - Context block stored in `architecture_store` (in-memory, keyed by repo_id), auto-injected into subsequent line/range explanation prompts
+  - **File-specific context**: `architecture_store.get_file_context()` builds a path-indexed component map with reverse deps. Line explanations get targeted context (file role, imports, importers) instead of generic overview. Falls back to cross-referencing imports for files not in the 8-15 key file set.
+- **Folder browser**: `GET /api/repos/browse` endpoint lists filesystem directories. `FolderBrowser.tsx` modal lets users navigate and select folders visually instead of typing paths.
 - **Resizable panels:** Allotment splits — horizontal in `App.tsx` (editor | explanation), vertical in `ExplanationPanel.tsx` (explanation | chat)
 - **Production mode:** `IS_PRODUCTION = getattr(sys, 'frozen', False)` — when running as PyInstaller bundle, FastAPI serves frontend static files from `frontend_dist/`, CORS is disabled (same-origin), and a catch-all SPA route serves `index.html`
 - **Vite proxy:** `/api` routes proxied to `:8000` in development
@@ -109,6 +111,7 @@ Frontend (React/TypeScript)              Backend (FastAPI/Python)
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
+| `/api/repos/browse` | GET | Browse filesystem directories for repo selection |
 | `/api/repos/load` | POST | Load local or GitHub repository |
 | `/api/files/content` | GET | Get file content with language detection |
 | `/api/files/tree` | GET | Get repository file tree |
@@ -121,7 +124,7 @@ Frontend (React/TypeScript)              Backend (FastAPI/Python)
 
 ## Testing
 
-Backend tests use pytest with async support (114 tests). Test files follow `test_*.py` pattern in `backend/tests/`.
+Backend tests use pytest with async support (125 tests). Test files follow `test_*.py` pattern in `backend/tests/`.
 
 Frontend tests use vitest (21 tests in `frontend/src/config/models.test.ts`). Note: vitest may timeout under WSL2 due to worker fork issues — this is an environment issue, not a code issue.
 
